@@ -8,7 +8,9 @@ namespace Rebuild.Game
     {
         public Material material;
         public Mesh[] weak;
-        public Mesh strong, cracked, kept;
+        public Mesh door, strong, cracked, kept;
+        /// <summary>Lie on the highest piece of a column and fall with it.</summary>
+        public Mesh[] roofs;
         /// <summary>What is left of a broken block.</summary>
         public GameObject[] rubble;
 

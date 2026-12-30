@@ -51,11 +51,11 @@ namespace Rebuild.Game
         }
 
         /// <summary>Drives along the building while the ball goes to its new place.</summary>
-        public IEnumerator DriveTo(float x, Vector3 centre, float over)
+        public IEnumerator DriveTo(Vector3 to, Vector3 centre, float over)
         {
-            Vector3 from = transform.position, to = new Vector3(x, from.y, from.z), ballFrom = at;
+            Vector3 from = transform.position, ballFrom = at;
             float headFrom = headX;
-            yield return Motion.Run(Mathf.Max(0.35f, Mathf.Abs(to.x - from.x) / DriveSpeed), t =>
+            yield return Motion.Run(Mathf.Max(0.35f, Vector3.Distance(to, from) / DriveSpeed), t =>
             {
                 float s = Motion.Smooth(t);
                 transform.position = Vector3.Lerp(from, to, s);

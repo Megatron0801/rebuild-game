@@ -15,7 +15,7 @@ namespace Rebuild.EditorTools
     /// </summary>
     public static class DemolitionBuilder
     {
-        private const string ScenePath = "Assets/_Project/Scenes/Demolition.unity", MachineFolder = "Assets/_Project/Art/Machines", DataPath = "Assets/_Project/Data/BlockModels.asset";
+        private const string ScenePath = "Assets/_Project/Scenes/Demolition.unity", MachineFolder = "Assets/_Project/Art/Machines", BlockFolder = "Assets/_Project/Art/Blocks", DataPath = "Assets/_Project/Data/BlockModels.asset";
         private const float CraneScale = 1.35f;
         // Where Blender put the boom's foot, in Unity's axes.
         private static readonly Vector3 BoomFoot = new Vector3(-0.3f, 1.6f, 0.7f);
@@ -25,15 +25,24 @@ namespace Rebuild.EditorTools
         public static void Build()
         {
             AssetDatabase.Refresh();
-            Material material = StreetBuilder.ImportSet(MachineFolder, "Machines", 2048);
+            StreetBuilder.ImportSet(MachineFolder, "Machines", 2048);
+            StreetBuilder.ImportSet(BlockFolder, "Blocks", 2048);
             Dictionary<string, Mesh> meshes = Machines();
 
             int renderer = LookDevBuilder.ConfigureRenderer();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var models = ProjectSetup.LoadOrCreate(DataPath, ScriptableObject.CreateInstance<BlockModels>);
-            models.material = StreetBuilder.Load<Material>($"{MachineFolder}/Machines.mat");
-            models.weak = new[] { meshes["Block_WeakA"], meshes["Block_WeakB"] };
-            (models.strong, models.cracked, models.kept) = (meshes["Block_Strong"], meshes["Block_StrongCracked"], meshes["Block_Protected"]);
+            var metal = StreetBuilder.Load<Material>($"{MachineFolder}/Machines.mat");
+            Dictionary<string, Mesh> storeys = StreetBuilder.Load<GameObject>($"{BlockFolder}/Blocks.fbx").GetComponentsInChildren<MeshFilter>().ToDictionary(m => m.sharedMesh.name, m => m.sharedMesh);
+            Mesh[] Pieces(params string[] names) => names.Select(n => storeys.TryGetValue(n, out Mesh mesh) ? mesh : throw new BuildFailedException($"Blocks.fbx has no '{n}'.")).ToArray();
+            models.material = StreetBuilder.Load<Material>($"{BlockFolder}/Blocks.mat");
+            models.weak = Pieces("Bay_Window", "Bay_Boarded", "Bay_Balcony");
+            models.roofs = Pieces("Roof_Plain", "Roof_Broken", "Roof_Chimney");
+            Mesh[] single = Pieces("Bay_Door", "Frame", "FrameCracked", "Mural");
+            (models.door, models.strong, models.cracked, models.kept) = (single[0], single[1], single[2], single[3]);
+            // All pieces share the origin at the middle of the front; the body lies behind it.
+            foreach (Mesh piece in storeys.Values)
+                if (piece.bounds.min.z > -BlockWall.BlockDepth / 2f || piece.bounds.max.z > 1f) throw new BuildFailedException($"'{piece.name}' does not reach back from its front: {piece.bounds}.");
             var library = StreetBuilder.Load<DebrisLibrary>("Assets/_Project/Data/DebrisLibrary.asset");
             models.rubble = new[] { "Concrete_Chunk", "Concrete_Bricks", "Concrete_Chunk", "Wood_PlankBroken", "Concrete_Block" }.Select(id => library.Find(id).prefab).ToArray();
             EditorUtility.SetDirty(models);
@@ -65,13 +74,13 @@ namespace Rebuild.EditorTools
                 Object.DestroyImmediate(neighbour);
             }
             var foot = new GameObject("Foot").transform;
-            foot.position = Vector3.up * StreetBuilder.PavementHeight;
+            foot.position = new Vector3(0f, StreetBuilder.PavementHeight, 1.5f); // The front of the building; its body reaches back to -1.5.
 
             var game = new GameObject("Game").AddComponent<DemolitionGame>();
             var fields = new SerializedObject(game);
             fields.FindProperty("art").objectReferenceValue = StreetBuilder.CreateArt();
             fields.FindProperty("streetCamera").objectReferenceValue = camera;
-            fields.FindProperty("crane").objectReferenceValue = CreateCrane(meshes, models.material);
+            fields.FindProperty("crane").objectReferenceValue = CreateCrane(meshes, metal);
             fields.FindProperty("models").objectReferenceValue = models;
             fields.FindProperty("foot").objectReferenceValue = foot;
             SerializedProperty list = fields.FindProperty("jobs");

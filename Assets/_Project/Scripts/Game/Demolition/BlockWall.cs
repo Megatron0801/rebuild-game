@@ -12,7 +12,9 @@ namespace Rebuild.Game
     /// </summary>
     public sealed class BlockWall : MonoBehaviour
     {
-        public const float BlockWidth = 1.6f, BlockHeight = 1.4f;
+        public const float BlockWidth = 1.6f, BlockHeight = 1.4f, BlockDepth = 3f;
+        /// <summary>How far behind the front the ball meets the wall.</summary>
+        public const float StrikeDepth = 0.75f;
         private const int MostRubble = 46;
         private static readonly Color Dust = Props.Hex(0xC9BDA8);
 
@@ -33,7 +35,7 @@ namespace Rebuild.Game
 
         public float Width => plan.Width * BlockWidth;
 
-        /// <summary>The middle of a block. Column 0 is the left one on the screen, which looks at the front.</summary>
+        /// <summary>The middle of a block's front. Column 0 is the left one on the screen, which looks at the front.</summary>
         public Vector3 At(int x, int y) => transform.TransformPoint(new Vector3(((plan.Width - 1) / 2f - x) * BlockWidth, (y + 0.5f) * BlockHeight, 0f));
 
         public GameObject Block(int x, int y) => blocks[x, y];
@@ -44,9 +46,25 @@ namespace Rebuild.Game
             foreach (Transform piece in rubble) Destroy(piece.gameObject);
             plan = session.Plan;
             blocks = new GameObject[plan.Width, plan.Height];
+            bool door = false;
             for (int x = 0; x < plan.Width; x++)
+            {
+                int top = -1;
                 for (int y = 0; y < plan.Height; y++)
-                    if (session[x, y] != BlockKind.Empty) Place(x, y, models.For(session[x, y], session.IsCracked(x, y), x + y));
+                {
+                    BlockKind kind = session[x, y];
+                    if (kind == BlockKind.Empty) continue;
+                    top = y;
+                    bool entrance = !door && y == 0 && kind == BlockKind.Weak;
+                    door |= entrance;
+                    Place(x, y, entrance ? models.door : models.For(kind, session.IsCracked(x, y), x + 2 * y));
+                }
+                if (top < 0) continue;
+                var roof = new GameObject("Roof", typeof(MeshFilter), typeof(MeshRenderer));
+                roof.transform.SetParent(blocks[x, top].transform, false);
+                roof.GetComponent<MeshFilter>().sharedMesh = models.roofs[(x * 2 + 1) % models.roofs.Length];
+                roof.GetComponent<MeshRenderer>().sharedMaterial = models.material;
+            }
         }
 
         private void Place(int x, int y, Mesh mesh)
@@ -57,7 +75,9 @@ namespace Rebuild.Game
             block.GetComponent<MeshFilter>().sharedMesh = mesh;
             block.GetComponent<MeshRenderer>().sharedMaterial = models.material;
             // A little smaller than the block, so that a falling one slips past its standing neighbour.
-            block.GetComponent<BoxCollider>().size = new Vector3(1.45f, 1.3f, 1.1f);
+            var box = block.GetComponent<BoxCollider>();
+            box.size = new Vector3(1.45f, 1.3f, BlockDepth - 0.2f);
+            box.center = Vector3.back * (BlockDepth / 2f);
             blocks[x, y] = block;
         }
 
@@ -68,7 +88,7 @@ namespace Rebuild.Game
             Haptics.Strong();
             sound.Impact(MaterialKind.Concrete, 1f);
             shaken.Shake(result.Cracked || result.ProtectedLost && result.Broken.Count == 0 ? 0.12f : 0.2f);
-            effects.Dust(at, Dust, 16, 2.2f);
+            effects.Dust(at + Vector3.forward * (StrikeDepth + 0.2f), Dust, 16, 2.2f);
             if (result.Cracked) Crack(at);
             foreach ((int x, int y) in result.Broken) Burst(x, y, push * 5f);
             if (result.Fallen.Count == 0)
@@ -135,6 +155,8 @@ namespace Rebuild.Game
 
         private void Scatter(Vector3 at, Vector3 speed, int pieces)
         {
+            // Out through the front, where it can be seen.
+            at.z = transform.position.z + 0.5f;
             effects.Dust(at, Dust, 12, 3f);
             for (int i = 0; i < pieces && rubble.childCount < MostRubble; i++)
             {

@@ -12,13 +12,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9175aac0e80dc3b43b689339ac3b5e25, type: 3}
   m_Name: BlockModels
   m_EditorClassIdentifier: Rebuild.Game::Rebuild.Game.BlockModels
-  material: {fileID: 2100000, guid: 502f4c2b2ca2dc145a570cc2c7414191, type: 2}
+  material: {fileID: 2100000, guid: bfc4d61bf58e813488c29ef8be722b49, type: 2}
   weak:
-  - {fileID: 7685317780716628945, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
-  - {fileID: -3813825431795178261, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
-  strong: {fileID: 194830368189688046, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
-  cracked: {fileID: -5032579866445333371, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
-  kept: {fileID: 8346462947447794861, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
+  - {fileID: 2644270573945208113, guid: a5246cf3caed17d4b8f888d88dd38e6c, type: 3}
+  - {fileID: 4095747720384965454, guid: a5246cf3caed17d4b8f888d88dd38e6c, type: 3}
+  - {fileID: 4739183922842171139, guid: a5246cf3caed17d4b8f888d88dd38e6c, type: 3}
+  door: {fileID: 8265809820975770294, guid: a5246cf3caed17d4b8f888d88dd38e6c, type: 3}
+  strong: {fileID: -6360558719573625917, guid: a5246cf3caed17d4b8f888d88dd38e6c, type: 3}
+  cracked: {fileID: 5530105311108523135, guid: a5246cf3caed17d4b8f888d88dd38e6c, type: 3}
+  kept: {fileID: -5839855565564355221, guid: a5246cf3caed17d4b8f888d88dd38e6c, type: 3}
+  roofs:
+  - {fileID: -7639301284261451916, guid: a5246cf3caed17d4b8f888d88dd38e6c, type: 3}
+  - {fileID: 7768758844182450257, guid: a5246cf3caed17d4b8f888d88dd38e6c, type: 3}
+  - {fileID: -7876448757958227463, guid: a5246cf3caed17d4b8f888d88dd38e6c, type: 3}
   rubble:
   - {fileID: 5112728211435815790, guid: 86d49ea6130197d46967e0f4c3a2c95e, type: 3}
   - {fileID: 1391495949227109167, guid: 6ef930fbc73b7484b8974c7d07feabed, type: 3}

@@ -22,9 +22,11 @@ namespace Rebuild.Game
         }
 
         private const float CraneX = 1.4f, Clearance = 0.55f, HeadRoom = 1.1f;
+        /// <summary>Where the crane waits, so that it hides nothing while the player aims.</summary>
+        private static readonly Vector3 Waiting = new Vector3(3.3f, 0f, 2f), WaitingBall = new Vector3(4.9f, 0f, 5.6f);
         private static readonly Vector3 Aim = new Vector3(0f, 2.6f, 1.6f);
         /// <summary>How much wider than the building the picture is: room for the ball on both sides.</summary>
-        private const float Margin = 5.4f;
+        private const float Margin = 6.4f;
 
         [SerializeField] private Crane crane = null;
         [SerializeField] private BlockModels models = null;
@@ -37,6 +39,7 @@ namespace Rebuild.Game
         private CraneHud signs;
         private bool fromLeft = true, aiming, taught;
         private int row;
+        private float lane;
 
         public DemolitionSession Session { get; private set; }
         public BlockWall Wall => wall;
@@ -57,6 +60,7 @@ namespace Rebuild.Game
             wall = Child<BlockWall>("Wall");
             wall.transform.position = foot.position;
             wall.Initialise(models, effects, Flow.Sound, streetCamera);
+            lane = crane.transform.position.z;
             Input.Pressed += AimAt;
             Input.Moved += AimAt;
         }
@@ -68,8 +72,8 @@ namespace Rebuild.Game
             signs.ShowKeepers(KeepSpots());
             row = plan.Height / 2;
             fromLeft = true;
-            crane.transform.position = new Vector3(Side * CraneX, crane.transform.position.y, crane.transform.position.z);
-            crane.Hold(Parked(), Head);
+            crane.transform.position = Lane + Waiting;
+            crane.Hold(Idle(), WaitingBall.x);
             streetCamera.Place(Aim, wall.Width + Margin);
             Describe();
             aiming = true;
@@ -81,7 +85,7 @@ namespace Rebuild.Game
             var spots = new List<Vector3>();
             for (int x = 0; x < plan.Width; x++)
                 for (int y = 0; y < plan.Height; y++)
-                    if (Session[x, y] == BlockKind.Protected) spots.Add(wall.At(x, y) + Vector3.forward * 0.7f);
+                    if (Session[x, y] == BlockKind.Protected) spots.Add(wall.At(x, y) + Vector3.forward * 0.15f);
             return spots;
         }
 
@@ -89,7 +93,9 @@ namespace Rebuild.Game
         private float Side => fromLeft ? 1f : -1f;
         private float Edge => Side * (wall.Width / 2f + crane.BallRadius + Clearance);
         private float Head => Edge + Side * HeadRoom;
-        private Vector3 Parked() => new Vector3(Edge, wall.At(0, row).y, wall.transform.position.z);
+        private Vector3 Parked() => new Vector3(Edge, wall.At(0, row).y, wall.transform.position.z - BlockWall.StrikeDepth);
+        private Vector3 Idle() => new Vector3(WaitingBall.x, wall.At(0, row).y, WaitingBall.z);
+        private Vector3 Lane => new Vector3(0f, crane.transform.position.y, lane);
 
         // Aiming
 
@@ -110,11 +116,11 @@ namespace Rebuild.Game
             if (Session == null) return;
             if (aiming)
             {
-                Vector3 to = Parked();
+                Vector3 to = Idle();
                 if (!GameSettings.ReducedMotion) to.x += 0.1f * Mathf.Sin(Time.time * 1.7f);
-                crane.Hold(Vector3.Lerp(crane.Ball, to, 1f - Mathf.Exp(-12f * Time.deltaTime)), Head);
+                crane.Hold(Vector3.Lerp(crane.Ball, to, 1f - Mathf.Exp(-12f * Time.deltaTime)), WaitingBall.x);
             }
-            if (aiming && !hud.OverlayOpen) signs.MarkRow(wall.At(0, row) + new Vector3(0.8f, 0f, 0.6f), wall.At(plan.Width - 1, row) + new Vector3(-0.8f, 0f, 0.6f));
+            if (aiming && !hud.OverlayOpen) signs.MarkRow(wall.At(0, row) + new Vector3(0.8f, 0f, 0.1f), wall.At(plan.Width - 1, row) + new Vector3(-0.8f, 0f, 0.1f));
             else signs.MarkRow(null);
         }
 
@@ -144,13 +150,10 @@ namespace Rebuild.Game
         private IEnumerator Swing(bool left, int column)
         {
             aiming = false;
-            if (left != fromLeft)
-            {
-                fromLeft = left;
-                yield return crane.DriveTo(Side * CraneX, Parked(), Head);
-            }
+            fromLeft = left;
+            yield return crane.DriveTo(Lane + Vector3.right * (Side * CraneX), Parked(), Head);
             crane.Hold(Parked(), Head);
-            Vector3 surface = wall.At(column, row) + Vector3.right * (Side * BlockWall.BlockWidth / 2f);
+            Vector3 surface = wall.At(column, row) + Vector3.right * (Side * BlockWall.BlockWidth / 2f) + Vector3.back * BlockWall.StrikeDepth;
             Coroutine collapse = null;
             SwingResult result = null;
             yield return crane.Swing(surface + Vector3.right * (Side * crane.BallRadius * 0.8f), () =>
@@ -170,7 +173,11 @@ namespace Rebuild.Game
             if (Session.IsComplete) StartCoroutine(Finish());
             else if (Session.Failed) Fail("lost");
             else if (Session.OutOfSwings) Fail("spent");
-            else aiming = true;
+            else
+            {
+                yield return crane.DriveTo(Lane + Waiting, Idle(), WaitingBall.x);
+                aiming = true;
+            }
         }
 
         private void Fail(string reason)
