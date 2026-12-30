@@ -96,14 +96,14 @@ def land(b):
                     verts.append(v)
                 face.append(index[v])
             faces.append(face)
-        b(name)._add(verts, faces, Matrix(), 0.5)
+        b(name)._add(verts, faces, Matrix(), 0.5, sheet=True)
     # Water as a ribbon, so that its edge is round. The city's ground has its own piece in the middle.
     xs = list(range(WEST, EAST + 1, 6))
     for left, right in zip(xs, xs[1:]):
         if left >= -37 and right <= 37:
             continue
         a, c = river(left), river(right)
-        b("water")._add([(left, a - 7, -0.62), (right, c - 7, -0.62), (right, c + 7, -0.62), (left, a + 7, -0.62)], [[0, 1, 2, 3]], Matrix(), 0.5)
+        b("water")._add([(left, a - 7, -0.62), (right, c - 7, -0.62), (right, c + 7, -0.62), (left, a + 7, -0.62)], [[0, 1, 2, 3]], Matrix(), 0.5, sheet=True)
 
 
 def bridge(b):

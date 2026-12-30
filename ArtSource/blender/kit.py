@@ -32,10 +32,13 @@ class Part:
     def __init__(self, name, material, collection, parent=None):
         self.name, self.material, self.collection = name, material, collection
         self.parent = parent or Matrix.Identity(4)
-        self.verts, self.faces, self.var = [], [], []
+        self.verts, self.faces, self.var, self.sheets = [], [], [], set()
 
-    def _add(self, verts, faces, m, var):
+    def _add(self, verts, faces, m, var, sheet=False):
+        """A sheet is open, so its given winding is kept: its outside cannot be worked out."""
         base = len(self.verts)
+        if sheet:
+            self.sheets.update(range(len(self.faces), len(self.faces) + len(faces)))
         m = self.parent @ m
         self.verts += [m @ Vector(v) for v in verts]
         self.faces += [[base + i for i in f] for f in faces]
@@ -149,7 +152,7 @@ class Part:
         mesh.attributes.new("var", "FLOAT", "POINT").data.foreach_set("value", self.var)
         bm = bmesh.new()
         bm.from_mesh(mesh)
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bmesh.ops.recalc_face_normals(bm, faces=[f for f in bm.faces if f.index not in self.sheets])
         bm.to_mesh(mesh)
         bm.free()
         mesh.materials.append(self.material)
