@@ -1,0 +1,24 @@
+# Unity
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+*.csproj.user
+/*.csproj
+/*.sln
+# .NET tests
+/tests/**/bin/
+/tests/**/obj/
+# Android output and signing: never commit these
+*.apk
+*.aab
+*.keystore
+*.jks
+# Unity licence and local secrets
+*.ulf
+*.alf
+.env
