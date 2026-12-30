@@ -27,6 +27,7 @@ namespace Rebuild.EditorTools
             CreateScene(art);
             ConfigurePlayer();
             AssetDatabase.SaveAssets();
+            if (!art.emissive.IsKeywordEnabled("_EMISSION")) throw new BuildFailedException("The emissive material lost its emission.");
             Debug.Log("RE:BUILD project setup finished.");
         }
 
@@ -56,9 +57,10 @@ namespace Rebuild.EditorTools
             art.transparent = Surface("Transparent", "Universal Render Pipeline/Lit", 0.9f);
             MakeTransparent(art.transparent);
             art.emissive = Surface("Emissive", "Universal Render Pipeline/Lit", 0.4f);
-            art.emissive.EnableKeyword("_EMISSION");
-            art.emissive.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            // URP keeps the emission keyword only on materials that are flagged as directly emissive.
+            art.emissive.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeDirectEmission;
             art.emissive.SetColor("_EmissionColor", Color.white);
+            art.emissive.EnableKeyword("_EMISSION");
             art.particle = Surface("Particle", "Universal Render Pipeline/Particles/Unlit", 0f);
             art.font = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Project/Fonts/Inter-SemiBold.otf");
             if (art.font == null) throw new BuildFailedException("The interface font is missing.");

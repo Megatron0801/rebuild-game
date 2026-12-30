@@ -66,7 +66,6 @@ namespace Rebuild.Game
             piece.body.isKinematic = true;
             piece.body.mass = 1f + placement.Definition.Amount * 0.4f;
             piece.body.angularDamping = 4f;
-            piece.body.interpolation = RigidbodyInterpolation.Interpolate;
             piece.shape = box;
             piece.sound = sound;
             piece.Definition = placement.Definition;
@@ -82,6 +81,7 @@ namespace Rebuild.Game
             held = true;
             body.isKinematic = false;
             body.useGravity = false;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
             target = at;
         }
 
@@ -147,6 +147,8 @@ namespace Rebuild.Game
             body.linearVelocity = Vector3.zero;
             body.angularVelocity = Vector3.zero;
             body.isKinematic = true;
+            // Animations move the transform from here on. Interpolation would pull it back to an older physics pose.
+            body.interpolation = RigidbodyInterpolation.None;
         }
 
         private IEnumerator GlideHome()

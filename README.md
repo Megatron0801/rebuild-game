@@ -4,7 +4,7 @@ Yıkılmış yerleşimleri parça parça hayata döndüren, savaşsız bir mobil
 
 ## Durum
 
-Oynanabilir prototipin kodu hazır ve Unity 6000.3.26f1 kütüphanelerine karşı derleniyor. Unity içinde henüz çalıştırılmadı: sahne ve materyaller `ProjectSetup` ile oluşturulacak, ardından play testi ve Android derlemesi yapılacak.
+Bu depo teknik bir prototiptir, hedeflenen kalite değildir. Unity 6000.7.0f1 ile açılır; `ProjectSetup` sahneyi ve materyalleri oluşturdu, iki PlayMode testi editörde geçti. Android APK'sı henüz derlenmedi ve oyun gerçek telefonda denenmedi. Görüntüler: `docs/screenshots`.
 
 ## Yapı
 

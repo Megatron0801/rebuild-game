@@ -77,7 +77,7 @@ namespace Rebuild.Game
                 containers.Add(SortContainer.Create(props, transform, (MaterialKind)i, new Vector3(-2.7f + i * 1.8f, 0, -3.7f)));
             isoCamera = mainCamera.gameObject.AddComponent<IsoCamera>();
             isoCamera.Initialise(mainCamera);
-            isoCamera.Place(WorkFocus, isoCamera.SizeForWidth(9.6f));
+            isoCamera.Place(WorkFocus, isoCamera.SizeForWidth(FrameWidth));
             hud = Child<Hud>("Hud");
             hud.Initialise(art);
             hud.SettingsChanged += OnSettingsChanged;
@@ -97,7 +97,10 @@ namespace Rebuild.Game
             else StartMission();
         }
 
-        private static Vector3 WorkFocus => new Vector3(0f, 0f, 0.2f);
+        // Both keep the house, the recycler and all four containers inside the frame of a narrow phone.
+        private const float FrameWidth = 10f;
+        private static Vector3 WorkFocus => new Vector3(0.55f, 0f, -0.05f);
+        private static Vector3 YardFocus => new Vector3(1.4f, 0f, 1.87f);
 
         private static float LifeFor(BuildingStage stage) => (int)stage / 3f;
 
@@ -122,7 +125,7 @@ namespace Rebuild.Game
             foreach (DebrisPlacement placement in layout.Pieces)
                 pieces.Add(placement.Definition.Id, DebrisPiece.Create(props, sound, debrisRoot, placement));
             hud.HideAction();
-            isoCamera.FlyTo(WorkFocus, isoCamera.SizeForWidth(9.6f), 0.6f);
+            isoCamera.FlyTo(WorkFocus, isoCamera.SizeForWidth(FrameWidth), 0.6f);
             Current = Phase.Clearing;
             RefreshGoal();
             if (!taught) hud.Toast(Texts.Get("hint.drag"));
@@ -247,7 +250,7 @@ namespace Rebuild.Game
                 hud.SetAction(Texts.Get("button.recycle"), true, StartRecycling);
                 return;
             }
-            isoCamera.FlyTo(new Vector3(0, 0, 2.2f), isoCamera.SizeForWidth(10f), 0.7f);
+            isoCamera.FlyTo(YardFocus, isoCamera.SizeForWidth(FrameWidth), 0.7f);
             if (house.IsMaxed)
             {
                 hud.SetGoal(Texts.Get("goal.done"));
@@ -339,8 +342,19 @@ namespace Rebuild.Game
         {
             hud.SetVisible(false);
             yield return new WaitForEndOfFrame();
-            taken(ScreenCapture.CaptureScreenshotAsTexture());
+            taken(AsColour(ScreenCapture.CaptureScreenshotAsTexture()));
             hud.SetVisible(true);
+        }
+
+        /// <summary>Unity marks screenshots as linear data, which looks washed out when shown again.</summary>
+        private static Texture2D AsColour(Texture2D shot)
+        {
+            if (shot.isDataSRGB) return shot;
+            var photo = new Texture2D(shot.width, shot.height, shot.format, false, false);
+            photo.LoadRawTextureData(shot.GetRawTextureData<byte>());
+            photo.Apply(false, true);
+            Destroy(shot);
+            return photo;
         }
 
         // Shared
