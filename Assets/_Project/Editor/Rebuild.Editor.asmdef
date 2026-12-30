@@ -1,0 +1,7 @@
+{
+    "name": "Rebuild.Editor",
+    "rootNamespace": "Rebuild.EditorTools",
+    "references": ["Rebuild.Core", "Rebuild.Game"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}

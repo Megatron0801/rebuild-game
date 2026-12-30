@@ -1,0 +1,7 @@
+{
+    "name": "Rebuild.Game",
+    "rootNamespace": "Rebuild.Game",
+    "references": ["Rebuild.Core", "UnityEngine.UI", "Unity.InputSystem"],
+    "autoReferenced": true,
+    "noEngineReferences": false
+}
