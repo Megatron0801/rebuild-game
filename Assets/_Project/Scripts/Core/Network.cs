@@ -58,14 +58,15 @@ namespace Rebuild.Core
 
         public int Stars => !IsSolved ? 0 : Turns <= BestTurns ? 3 : Turns <= BestTurns * 1.5f + 2 ? 2 : 1;
 
-        public static NetworkPuzzle Generate(int seed, int width, int height, int targetCount, int lockedCount = 0)
+        /// <param name="deadEnds">Tiles beyond the working line, on branches that lead nowhere, so that the way is not given away.</param>
+        public static NetworkPuzzle Generate(int seed, int width, int height, int targetCount, int lockedCount = 0, int deadEnds = 0)
         {
             if (width < 2 || height < 2 || width > 12 || height > 12) throw new ArgumentOutOfRangeException(nameof(width));
             if (targetCount < 1 || targetCount > width) throw new ArgumentOutOfRangeException(nameof(targetCount));
             var random = new Lottery(seed);
             for (int attempt = 0; attempt < 200; attempt++)
             {
-                NetworkPuzzle puzzle = Tree(random, width, height, targetCount, lockedCount);
+                NetworkPuzzle puzzle = Tree(random, width, height, targetCount, lockedCount, deadEnds);
                 if (puzzle != null) return puzzle;
             }
             throw new InvalidOperationException($"No network for seed {seed}.");
@@ -107,7 +108,7 @@ namespace Rebuild.Core
             side == 0 ? (x, y + 1) : side == 1 ? (x + 1, y) : side == 2 ? (x, y - 1) : (x - 1, y);
 
         /// <summary>Grows a random tree from the source, keeps the branches that lead to targets, then turns the tiles.</summary>
-        private static NetworkPuzzle Tree(Lottery random, int width, int height, int targetCount, int lockedCount)
+        private static NetworkPuzzle Tree(Lottery random, int width, int height, int targetCount, int lockedCount, int deadEnds)
         {
             var puzzle = new NetworkPuzzle(width, height) { Source = (random.Next(width), 0) };
             var from = new Dictionary<(int, int), (int x, int y, int side)>();
@@ -167,6 +168,37 @@ namespace Rebuild.Core
                 puzzle.locked[turning[pick].x, turning[pick].y] = true;
                 turning.RemoveAt(pick);
             }
+            // Dead ends follow the same tree. The houses' row stays clear, and a branch never leaves the source.
+            var spare = new List<(int x, int y)>();
+            for (int x = 0; x < width; x++)
+                for (int y = 0; y < height - 1; y++)
+                    if (puzzle.tiles[x, y] == Sides.None) spare.Add((x, y));
+            var extra = new List<(int x, int y)>();
+            var line = new HashSet<(int, int)>(turning);
+            for (int tries = 0; extra.Count < deadEnds && tries < 60 && spare.Count > 0; tries++)
+            {
+                (int x, int y) at = spare[random.Next(spare.Count)];
+                var branch = new List<(int x, int y)>();
+                while (puzzle.tiles[at.x, at.y] == Sides.None)
+                {
+                    branch.Add(at);
+                    (int px, int py, int _) = from[at];
+                    at = (px, py);
+                }
+                bool clear = at != puzzle.Source && (line.Contains(at) || extra.Contains(at)) && branch.Count > 0 && branch.TrueForAll(b => b.y < height - 1);
+                if (!clear || extra.Count + branch.Count > deadEnds + 1) continue;
+                foreach ((int x, int y) cell in branch)
+                {
+                    (int px, int py, int side) = from[cell];
+                    puzzle.tiles[cell.x, cell.y] |= (Sides)(1 << (side + 2) % 4);
+                    puzzle.tiles[px, py] |= (Sides)(1 << side);
+                    extra.Add(cell);
+                    spare.Remove(cell);
+                }
+            }
+            turning.RemoveAll(t => puzzle.tiles[t.x, t.y] == (Sides)15);
+            foreach ((int x, int y) in extra)
+                for (int i = random.Next(4); i > 0; i--) puzzle.tiles[x, y] = Clockwise(puzzle.tiles[x, y]);
             int best = 0;
             foreach ((int x, int y) in turning)
             {

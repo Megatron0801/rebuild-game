@@ -16,7 +16,7 @@ namespace Rebuild.Core
             int d = Check(difficulty);
             int width = new[] { 3, 4, 5, 5, 6, 6 }[d], height = new[] { 4, 4, 5, 6, 6, 7 }[d];
             int targets = new[] { 1, 2, 2, 3, 3, 4 }[d], locked = work == WorkKind.Power ? d : d / 2;
-            return NetworkPuzzle.Generate(Seed(work, difficulty, number), width, height, targets, locked);
+            return NetworkPuzzle.Generate(Seed(work, difficulty, number), width, height, targets, locked, new[] { 0, 2, 4, 6, 8, 10 }[d]);
         }
 
         public static LoadingPuzzle Loading(int difficulty, int number)
