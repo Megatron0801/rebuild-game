@@ -318,7 +318,7 @@ namespace Rebuild.Game
             Current = Phase.Busy;
             hud.HideAction();
             yield return isoCamera.FlyTo(new Vector3(0, 0, 2.6f), isoCamera.SizeForWidth(9f), 0.6f);
-            Texture2D before = Photograph();
+            Texture2D before = Photo.Take(mainCamera);
             if (!house.TryUpgrade(player))
             {
                 Destroy(before);
@@ -333,27 +333,7 @@ namespace Rebuild.Game
             Haptics.Strong();
             yield return neighborhood.Grow(LifeFor(house.Stage), 1.4f);
             yield return new WaitForSeconds(0.9f);
-            hud.ShowBeforeAfter(before, Photograph(), EnterYard);
-        }
-
-        /// <summary>
-        /// Taken by the camera itself, so it holds no interface and does not depend on the screen being
-        /// drawn: waiting for the end of the frame can hang while the window is in the background.
-        /// </summary>
-        private Texture2D Photograph()
-        {
-            var target = RenderTexture.GetTemporary(Screen.width, Screen.height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB, 4);
-            RenderTexture screen = mainCamera.targetTexture, active = RenderTexture.active;
-            mainCamera.targetTexture = target;
-            mainCamera.Render();
-            RenderTexture.active = target;
-            var photo = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
-            photo.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
-            photo.Apply(false, true);
-            mainCamera.targetTexture = screen;
-            RenderTexture.active = active;
-            RenderTexture.ReleaseTemporary(target);
-            return photo;
+            hud.ShowBeforeAfter(before, Photo.Take(mainCamera), EnterYard);
         }
 
         // Shared

@@ -1,0 +1,362 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Rebuild.Core;
+using Rebuild.Game;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using Object = UnityEngine.Object;
+
+namespace Rebuild.EditorTools
+{
+    /// <summary>
+    /// Builds the first playable street: debris prefabs, the mission and the BakeryStreet scene.
+    /// Safe to run again. Command line: -executeMethod Rebuild.EditorTools.StreetBuilder.Build
+    /// </summary>
+    public static class StreetBuilder
+    {
+        public const string ScenePath = "Assets/_Project/Scenes/BakeryStreet.unity";
+        private const string DebrisFolder = "Assets/_Project/Art/Debris", PrefabFolder = "Assets/_Project/Prefabs/Debris", DataFolder = "Assets/_Project/Data";
+
+        // Amount of scrap and felt weight (1 light, 4 heavy) of each model.
+        private static readonly Dictionary<string, (int amount, float mass)> Weights = new Dictionary<string, (int, float)>
+        {
+            ["Wood_Plank"] = (4, 1.3f), ["Wood_PlankBroken"] = (4, 1.2f), ["Wood_Beam"] = (4, 2.6f), ["Wood_Shutter"] = (4, 1.4f), ["Wood_Crate"] = (4, 2f),
+            ["Metal_Pipe"] = (6, 2f), ["Metal_Sheet"] = (6, 1.5f), ["Metal_Girder"] = (6, 4f), ["Metal_Barrel"] = (6, 2.8f), ["Metal_Gutter"] = (6, 1.4f),
+            ["Concrete_Slab"] = (6, 3.8f), ["Concrete_Chunk"] = (6, 3.4f), ["Concrete_Block"] = (6, 2.8f), ["Concrete_Quoin"] = (6, 3.6f), ["Concrete_Bricks"] = (6, 3f),
+            ["Glass_Shard"] = (4, 1f), ["Glass_Pieces"] = (4, 1f), ["Glass_Window"] = (4, 1.7f), ["Glass_Lantern"] = (4, 1.3f), ["Glass_Jars"] = (4, 1.5f)
+        };
+
+        // Dropped in this order in front of the door, so later pieces come to rest on earlier ones.
+        private static readonly (string id, string debris, Vector2 at, Vector3 euler)[] Pile =
+        {
+            ("slab", "Concrete_Slab", new Vector2(0.35f, 4.35f), new Vector3(0, 20, 0)),
+            ("quoin", "Concrete_Quoin", new Vector2(-1.35f, 4.5f), new Vector3(0, -25, 0)),
+            ("crate", "Wood_Crate", new Vector2(1.75f, 4.5f), new Vector3(0, 12, 0)),
+            ("girder", "Metal_Girder", new Vector2(-0.55f, 4.45f), new Vector3(0, 8, 0)),
+            ("beam", "Wood_Beam", new Vector2(0.1f, 4.3f), new Vector3(0, -38, 0)),
+            ("window", "Glass_Window", new Vector2(1.7f, 4.5f), new Vector3(0, 25, 0)),
+            ("pipe", "Metal_Pipe", new Vector2(-0.9f, 4.5f), new Vector3(0, 55, 0)),
+            ("shutter", "Wood_Shutter", new Vector2(0.45f, 4.45f), new Vector3(0, -20, 0)),
+            ("plank", "Wood_Plank", new Vector2(-0.35f, 4.5f), new Vector3(0, 80, 0)),
+            ("lantern", "Glass_Lantern", new Vector2(2.95f, 4.2f), new Vector3(0, 0, 0))
+        };
+
+        [MenuItem("RE:BUILD/Bakery street/Build")]
+        public static void Build()
+        {
+            foreach (string folder in new[] { PrefabFolder, DataFolder }) Directory.CreateDirectory(folder);
+            AssetDatabase.Refresh();
+            DebrisLibrary library = CreateDebris();
+            CreateScene(library);
+            AssetDatabase.SaveAssets();
+            Debug.Log("STREET scene built.");
+        }
+
+        [MenuItem("RE:BUILD/Bakery street/Open")]
+        public static void Open() => EditorApplication.delayCall += () =>
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            EditorSceneManager.OpenScene(ScenePath);
+            PlayModeWindow.SetViewType(PlayModeWindow.PlayModeViewTypes.GameView);
+            PlayModeWindow.SetCustomRenderingResolution(1080, 1920, "Look dev portrait");
+            EditorApplication.ExecuteMenuItem("Window/General/Game");
+            Debug.Log("STREET opened " + ScenePath);
+        };
+
+        // Debris
+
+        private static DebrisLibrary CreateDebris()
+        {
+            LookDevBuilder.ImportTexture($"{DebrisFolder}/Debris_Color.png", false, 1024);
+            LookDevBuilder.ImportTexture($"{DebrisFolder}/Debris_Normal.png", true, 1024);
+            LookDevBuilder.ImportModel($"{DebrisFolder}/Debris.fbx");
+            Material material = LookDevBuilder.Lit($"{DebrisFolder}/Debris.mat", Color.white, 0f, 0.25f);
+            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{DebrisFolder}/Debris_Color.png"));
+            material.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{DebrisFolder}/Debris_Normal.png"));
+            material.EnableKeyword("_NORMALMAP");
+            material.enableInstancing = true;
+
+            var entries = new List<DebrisLibrary.Entry>();
+            foreach (MeshFilter source in AssetDatabase.LoadAssetAtPath<GameObject>($"{DebrisFolder}/Debris.fbx").GetComponentsInChildren<MeshFilter>())
+            {
+                string id = source.sharedMesh.name;
+                if (!Weights.TryGetValue(id, out var weight)) throw new BuildFailedException($"No weight is set for '{id}'.");
+                if (source.transform.rotation != Quaternion.identity || (source.transform.lossyScale - Vector3.one).magnitude > 0.001f) throw new BuildFailedException($"'{id}' has a turned or scaled root.");
+                var piece = new GameObject(id);
+                piece.AddComponent<MeshFilter>().sharedMesh = source.sharedMesh;
+                piece.AddComponent<MeshRenderer>().sharedMaterial = material;
+                var hull = piece.AddComponent<MeshCollider>();
+                hull.convex = true;
+                hull.sharedMesh = source.sharedMesh;
+                GameObject prefab = PrefabUtility.SaveAsPrefabAsset(piece, $"{PrefabFolder}/{id}.prefab");
+                Object.DestroyImmediate(piece);
+                entries.Add(new DebrisLibrary.Entry
+                {
+                    id = id, kind = (MaterialKind)Enum.Parse(typeof(MaterialKind), id.Split('_')[0]), amount = weight.amount, mass = weight.mass, prefab = prefab
+                });
+                Debug.Log($"STREET {id}: {source.sharedMesh.GetIndexCount(0) / 3} triangles, {source.sharedMesh.bounds.size:F2} m");
+            }
+            if (entries.Count != Weights.Count) throw new BuildFailedException($"Expected {Weights.Count} debris models, found {entries.Count}.");
+            var library = ProjectSetup.LoadOrCreate($"{DataFolder}/DebrisLibrary.asset", ScriptableObject.CreateInstance<DebrisLibrary>);
+            library.entries = entries.ToArray();
+            EditorUtility.SetDirty(library);
+            return library;
+        }
+
+        /// <summary>Lets the pile fall with real physics, so nothing floats, and records who lies on whom.</summary>
+        private static StreetMission CreateMission(DebrisLibrary library)
+        {
+            var mission = ProjectSetup.LoadOrCreate($"{DataFolder}/Mission_BakeryDoor.asset", ScriptableObject.CreateInstance<StreetMission>);
+            mission.id = "gv_bakery_door";
+            mission.parSeconds = 75f;
+            mission.maxWaste = 4;
+            mission.gold = 400;
+            mission.experience = 120;
+            mission.library = library;
+
+            SimulationMode mode = Physics.simulationMode;
+            Physics.simulationMode = SimulationMode.Script;
+            var lying = new List<(StreetMission.Piece data, Collider shape)>();
+            try
+            {
+                foreach ((string id, string debris, Vector2 at, Vector3 euler) in Pile)
+                {
+                    var body = (GameObject)Object.Instantiate(library.Find(debris).prefab);
+                    var shape = body.GetComponent<Collider>();
+                    body.transform.rotation = Quaternion.Euler(euler);
+                    Physics.SyncTransforms();
+                    // Starts just above whatever is already there.
+                    float bottom = body.transform.position.y - shape.bounds.min.y;
+                    float floor = Physics.BoxCastAll(new Vector3(at.x, 1.9f, at.y), new Vector3(shape.bounds.extents.x, 0.01f, shape.bounds.extents.z) * 0.8f, Vector3.down, Quaternion.identity, 3f)
+                        .Where(h => h.collider != shape).Select(h => h.point.y).DefaultIfEmpty(0.2f).Max();
+                    body.transform.position = new Vector3(at.x, floor + bottom + 0.05f, at.y);
+                    var rigid = body.AddComponent<Rigidbody>();
+                    rigid.mass = library.Find(debris).mass * 10f;
+                    rigid.angularDamping = 1.5f;
+                    for (int i = 0; i < 400; i++) Physics.Simulate(0.01f);
+                    if (rigid.linearVelocity.magnitude > 0.02f) Debug.LogWarning($"STREET '{id}' has not come to rest.");
+                    Object.DestroyImmediate(rigid);
+                    Physics.SyncTransforms();
+
+                    foreach ((StreetMission.Piece below, Collider other) in lying)
+                        if (Touches(shape, other)) below.restingUnder = below.restingUnder.Append(id).ToArray();
+                    lying.Add((new StreetMission.Piece { id = id, debris = debris, position = body.transform.position, rotation = body.transform.rotation, restingUnder = Array.Empty<string>() }, shape));
+                }
+                foreach ((StreetMission.Piece piece, Collider shape) in lying)
+                    Debug.Log($"STREET pile {piece.id} at {piece.position:F2}, lowest {shape.bounds.min.y:F2}, under [{string.Join(", ", piece.restingUnder)}]");
+            }
+            finally
+            {
+                foreach ((StreetMission.Piece _, Collider shape) in lying) Object.DestroyImmediate(shape.gameObject);
+                Physics.simulationMode = mode;
+            }
+            mission.pieces = lying.Select(l => l.data).ToArray();
+            // Fails here, not on a player's phone, when the pile cannot be solved.
+            _ = new MissionSession(mission.Define());
+            EditorUtility.SetDirty(mission);
+            return mission;
+        }
+
+        /// <summary>Whether the upper shape presses on the lower one: lowered a little, it would sink in and be pushed upwards.</summary>
+        private static bool Touches(Collider upper, Collider lower)
+        {
+            Transform a = upper.transform, b = lower.transform;
+            return Physics.ComputePenetration(upper, a.position + Vector3.down * 0.03f, a.rotation, lower, b.position, b.rotation, out Vector3 push, out float _) && push.y > 0.3f;
+        }
+
+        // Scene
+
+        private static void CreateScene(DebrisLibrary library)
+        {
+            foreach (string state in new[] { "Ruined", "Restored" })
+                AssetDatabase.ImportAsset($"{LookDevBuilder.BakeryFolder}/Bakery_{state}.fbx", ImportAssetOptions.ForceUpdate);
+            int renderer = LookDevBuilder.ConfigureRenderer();
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            StreetCamera camera = CreateCamera(renderer);
+            Atmosphere atmosphere = CreateAtmosphere(camera.View);
+
+            var building = new GameObject("Bakery").AddComponent<RestorableBuilding>();
+            RestorableBuilding.Model ruined = CreateModel("Ruined", building.transform), restored = CreateModel("Restored", building.transform);
+            var ground = ruined.body.gameObject.AddComponent<MeshCollider>();
+            ground.sharedMesh = ruined.body.GetComponent<MeshFilter>().sharedMesh;
+            building.Initialise(ruined, restored, Moving("Gold", Material("Gold"), false), atmosphere, ground);
+
+            restored.root.SetActive(false);
+            Physics.SyncTransforms();
+            StreetMission mission = CreateMission(library);
+
+            float road = Ground(new Vector3(0f, 0f, 6.35f)), lawn = Ground(new Vector3(-5.2f, 0f, -0.5f));
+            var row = new GameObject("Containers").transform;
+            row.SetPositionAndRotation(new Vector3(-0.9f, road, 6.45f), Quaternion.Euler(0f, 180f, 0f));
+            var spot = new GameObject("RecyclerSpot").transform;
+            spot.SetPositionAndRotation(new Vector3(-5.2f, lawn, -0.5f), Quaternion.Euler(0f, 180f, 0f));
+            Debug.Log($"STREET road at {road:F2}, lawn at {lawn:F2}");
+
+            var game = new GameObject("Game").AddComponent<StreetGame>();
+            var fields = new SerializedObject(game);
+            fields.FindProperty("art").objectReferenceValue = CreateArt();
+            fields.FindProperty("mission").objectReferenceValue = mission;
+            fields.FindProperty("streetCamera").objectReferenceValue = camera;
+            fields.FindProperty("building").objectReferenceValue = building;
+            fields.FindProperty("containerRow").objectReferenceValue = row;
+            fields.FindProperty("recyclerSpot").objectReferenceValue = spot;
+            fields.ApplyModifiedPropertiesWithoutUndo();
+
+            building.Show(false);
+            camera.Place(new Vector3(0f, 3.5f, 1.9f), 11.8f);
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            if (EditorBuildSettings.scenes.All(s => s.path != ScenePath))
+                EditorBuildSettings.scenes = EditorBuildSettings.scenes.Append(new EditorBuildSettingsScene(ScenePath, true)).ToArray();
+        }
+
+        private static float Ground(Vector3 at)
+        {
+            if (!Physics.Raycast(new Vector3(at.x, 1.8f, at.z), Vector3.down, out RaycastHit hit, 5f)) throw new BuildFailedException($"There is no ground at {at}.");
+            return hit.point.y;
+        }
+
+        private static StreetCamera CreateCamera(int renderer)
+        {
+            var camera = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" }.GetComponent<Camera>();
+            camera.transform.rotation = Quaternion.Euler(30f, 150f, 0f);
+            camera.orthographic = true;
+            camera.nearClipPlane = 1f;
+            camera.farClipPlane = 38f;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.allowHDR = camera.allowMSAA = true;
+            var extra = camera.GetUniversalAdditionalCameraData();
+            extra.renderPostProcessing = extra.dithering = true;
+            extra.SetRenderer(renderer);
+            var street = camera.gameObject.AddComponent<StreetCamera>();
+            var fields = new SerializedObject(street);
+            fields.FindProperty("view").objectReferenceValue = camera;
+            fields.ApplyModifiedPropertiesWithoutUndo();
+            return street;
+        }
+
+        private static Atmosphere CreateAtmosphere(Camera camera)
+        {
+            var root = new GameObject("Atmosphere");
+            var sun = new GameObject("Sun", typeof(Light)).GetComponent<Light>();
+            sun.transform.SetParent(root.transform, false);
+            sun.transform.rotation = Quaternion.Euler(40f, 208f, 0f);
+            sun.type = LightType.Directional;
+            sun.shadows = LightShadows.Soft;
+            var settings = sun.gameObject.AddComponent<UniversalAdditionalLightData>();
+            settings.softShadowQuality = SoftShadowQuality.Medium;
+            settings.usePipelineSettings = false;
+            sun.shadowBias = 0.5f;
+            sun.shadowNormalBias = 0.25f;
+
+            Volume Post(string state, float priority)
+            {
+                var volume = new GameObject("Post " + state, typeof(Volume)).GetComponent<Volume>();
+                volume.transform.SetParent(root.transform, false);
+                volume.isGlobal = true;
+                volume.priority = priority;
+                volume.sharedProfile = Load<VolumeProfile>($"{LookDevBuilder.LookFolder}/Post_{state}.asset");
+                return volume;
+            }
+            Post("Ruined", 0f);
+            Color cold = LookDevBuilder.Hex(0xAEB3B4), warm = LookDevBuilder.Hex(0xA9BBC6);
+            var atmosphere = root.AddComponent<Atmosphere>();
+            // The same light as the look-development scene.
+            atmosphere.Initialise(sun, camera, Post("Restored", 1f),
+                new Atmosphere.Look
+                {
+                    sun = LookDevBuilder.Hex(0xD5DEE8), sunIntensity = 1.5f, shadow = 0.6f, sky = cold, equator = LookDevBuilder.Hex(0x8C9091), ground = LookDevBuilder.Hex(0x5E5B57),
+                    background = cold, reflections = Load<Cubemap>($"{LookDevBuilder.LookFolder}/Sky_Ruined.asset")
+                },
+                new Atmosphere.Look
+                {
+                    sun = LookDevBuilder.Hex(0xFFE2B8), sunIntensity = 2f, shadow = 0.95f, sky = warm, equator = LookDevBuilder.Hex(0x9A9C96), ground = LookDevBuilder.Hex(0x7A6B58),
+                    background = warm, reflections = Load<Cubemap>($"{LookDevBuilder.LookFolder}/Sky_Restored.asset")
+                });
+            return atmosphere;
+        }
+
+        private static RestorableBuilding.Model CreateModel(string state, Transform parent)
+        {
+            var root = (GameObject)PrefabUtility.InstantiatePrefab(Load<GameObject>($"{LookDevBuilder.BakeryFolder}/Bakery_{state}.fbx"), parent);
+            root.name = state;
+            Material body = LookDevBuilder.Body(state);
+            var model = new RestorableBuilding.Model { root = root, moving = Moving("Bakery_" + state, body, state == "Ruined") };
+            foreach (MeshRenderer part in root.GetComponentsInChildren<MeshRenderer>())
+            {
+                switch (part.GetComponent<MeshFilter>().sharedMesh.name.Split('_').Last())
+                {
+                    case "Body": (model.body = part).sharedMaterial = body; break;
+                    case "Glass": (model.glass = part).sharedMaterial = Material(state == "Ruined" ? "GlassDusty" : "Glass"); break;
+                    case "Gold": (model.gold = part).sharedMaterial = Material("Gold"); break;
+                    case "Glow": (model.glow = part).sharedMaterial = Material("Glow"); break;
+                    default: throw new BuildFailedException($"Unknown building part '{part.name}'.");
+                }
+            }
+            foreach (MeshRenderer clear in new[] { model.glass, model.glow })
+                if (clear != null) clear.shadowCastingMode = ShadowCastingMode.Off;
+            return model;
+        }
+
+        /// <summary>The Assemble twin of a material: the same surface, but its parts can move.</summary>
+        private static Material Moving(string name, Material still, bool vanish)
+        {
+            Shader shader = Load<Shader>("Assets/_Project/Art/Shaders/Assemble.shader");
+            Material material = ProjectSetup.LoadOrCreate($"{LookDevBuilder.SharedFolder}/{name}_Moving.mat", () => new Material(shader));
+            material.SetTexture("_BaseMap", still.GetTexture("_BaseMap"));
+            material.SetTexture("_BumpMap", still.GetTexture("_BumpMap"));
+            foreach (string colour in new[] { "_BaseColor", "_EmissionColor" }) material.SetColor(colour, still.GetColor(colour));
+            foreach (string value in new[] { "_Metallic", "_Smoothness" }) material.SetFloat(value, still.GetFloat(value));
+            material.SetFloat("_Vanish", vanish ? 1f : 0f);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        private static Material Material(string name) => Load<Material>($"{LookDevBuilder.SharedFolder}/{name}.mat");
+
+        private static T Load<T>(string path) where T : Object =>
+            AssetDatabase.LoadAssetAtPath<T>(path) ?? throw new BuildFailedException($"'{path}' is missing.");
+
+        /// <summary>The prototype's base materials, but with soft round dust instead of squares.</summary>
+        private static ArtLibrary CreateArt()
+        {
+            string picture = $"{DebrisFolder}/Puff.png";
+            if (!File.Exists(picture))
+            {
+                const int size = 64;
+                var puff = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        float distance = new Vector2(x + 0.5f - size / 2f, y + 0.5f - size / 2f).magnitude / (size / 2f);
+                        puff.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.SmoothStep(0f, 0.85f, 1f - distance)));
+                    }
+                File.WriteAllBytes(picture, puff.EncodeToPNG());
+                AssetDatabase.ImportAsset(picture);
+                var importer = LookDevBuilder.Importer<TextureImporter>(picture);
+                importer.alphaIsTransparency = true;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.SaveAndReimport();
+            }
+            Material dust = ProjectSetup.LoadOrCreate($"{DebrisFolder}/Puff.mat", () => new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")));
+            dust.SetTexture("_BaseMap", Load<Texture2D>(picture));
+            ProjectSetup.MakeTransparent(dust);
+            EditorUtility.SetDirty(dust);
+
+            var source = Load<ArtLibrary>("Assets/_Project/Art/ArtLibrary.asset");
+            var art = ProjectSetup.LoadOrCreate($"{DataFolder}/StreetArt.asset", ScriptableObject.CreateInstance<ArtLibrary>);
+            art.opaque = source.opaque;
+            art.transparent = source.transparent;
+            art.emissive = source.emissive;
+            art.font = source.font;
+            art.particle = dust;
+            EditorUtility.SetDirty(art);
+            return art;
+        }
+    }
+}

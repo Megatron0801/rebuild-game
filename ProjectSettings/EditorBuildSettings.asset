@@ -8,5 +8,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/Game.unity
     guid: fa0005849c8a25441bc88d0923ccd974
+  - enabled: 1
+    path: Assets/_Project/Scenes/BakeryStreet.unity
+    guid: 49e498db09afb3d40bed8eb9b8d13774
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

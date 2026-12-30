@@ -1,0 +1,115 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c9614a606a2d3294c9ccd8f85e292350, type: 3}
+  m_Name: DebrisLibrary
+  m_EditorClassIdentifier: Rebuild.Game::Rebuild.Game.DebrisLibrary
+  entries:
+  - id: Concrete_Block
+    kind: 3
+    amount: 6
+    mass: 2.8
+    prefab: {fileID: 6505098168281145034, guid: 51921f52ac15cc54592d4118bf86e96e, type: 3}
+  - id: Concrete_Bricks
+    kind: 3
+    amount: 6
+    mass: 3
+    prefab: {fileID: 1391495949227109167, guid: 6ef930fbc73b7484b8974c7d07feabed, type: 3}
+  - id: Concrete_Chunk
+    kind: 3
+    amount: 6
+    mass: 3.4
+    prefab: {fileID: 5112728211435815790, guid: 86d49ea6130197d46967e0f4c3a2c95e, type: 3}
+  - id: Concrete_Quoin
+    kind: 3
+    amount: 6
+    mass: 3.6
+    prefab: {fileID: 3812877544977875298, guid: aec7a7b66d379e14f916b3868ee28c65, type: 3}
+  - id: Concrete_Slab
+    kind: 3
+    amount: 6
+    mass: 3.8
+    prefab: {fileID: 2527890959002863965, guid: 4a22d27b4bea5744e96a895e31bb0860, type: 3}
+  - id: Glass_Jars
+    kind: 2
+    amount: 4
+    mass: 1.5
+    prefab: {fileID: 450186852810992097, guid: 6a7ad9d3b4eaaab4b92cccea2de64905, type: 3}
+  - id: Glass_Lantern
+    kind: 2
+    amount: 4
+    mass: 1.3
+    prefab: {fileID: 2904290557113282731, guid: 75ee6e81c4300ee4b81d2795668844b9, type: 3}
+  - id: Glass_Pieces
+    kind: 2
+    amount: 4
+    mass: 1
+    prefab: {fileID: 2418484765156606559, guid: 4f420c7563a2e1846a0cacc46669bad4, type: 3}
+  - id: Glass_Shard
+    kind: 2
+    amount: 4
+    mass: 1
+    prefab: {fileID: 6079470669725714358, guid: 6f80d81a2905fcb419abb23949076c6f, type: 3}
+  - id: Glass_Window
+    kind: 2
+    amount: 4
+    mass: 1.7
+    prefab: {fileID: 2571514806386941185, guid: 6ad99393d7e5be744a043c48b950656f, type: 3}
+  - id: Metal_Barrel
+    kind: 1
+    amount: 6
+    mass: 2.8
+    prefab: {fileID: 1633244062106008735, guid: e3cc8b0867bd48048bfd93da4a4c5497, type: 3}
+  - id: Metal_Girder
+    kind: 1
+    amount: 6
+    mass: 4
+    prefab: {fileID: 2847274336322282132, guid: 323c4f4583e141b4ebba8ccc29785b7e, type: 3}
+  - id: Metal_Gutter
+    kind: 1
+    amount: 6
+    mass: 1.4
+    prefab: {fileID: 6818103003520626380, guid: c49947e8d11d36146bb136614f26fb9f, type: 3}
+  - id: Metal_Pipe
+    kind: 1
+    amount: 6
+    mass: 2
+    prefab: {fileID: 4397729551628185774, guid: ef7dfef749524b644a42779031bed154, type: 3}
+  - id: Metal_Sheet
+    kind: 1
+    amount: 6
+    mass: 1.5
+    prefab: {fileID: 7793802469481399215, guid: c6c979c00300b2443893cdccf84baefc, type: 3}
+  - id: Wood_Beam
+    kind: 0
+    amount: 4
+    mass: 2.6
+    prefab: {fileID: 2030007501345143475, guid: 80db8efba3e35044cb229af7480f999e, type: 3}
+  - id: Wood_Crate
+    kind: 0
+    amount: 4
+    mass: 2
+    prefab: {fileID: 3350708944346475162, guid: d4d42f431754ac44fa50c424f5d7dfb6, type: 3}
+  - id: Wood_Plank
+    kind: 0
+    amount: 4
+    mass: 1.3
+    prefab: {fileID: 6587697815807440085, guid: 77cdd4acd023c3d46840c26cad58915f, type: 3}
+  - id: Wood_PlankBroken
+    kind: 0
+    amount: 4
+    mass: 1.2
+    prefab: {fileID: 2119696480942112447, guid: 06c88690b1cbab84089efbd383c0e462, type: 3}
+  - id: Wood_Shutter
+    kind: 0
+    amount: 4
+    mass: 1.4
+    prefab: {fileID: 661364423233776653, guid: b58ebb417cdd80d47b9148c0d52d9f39, type: 3}

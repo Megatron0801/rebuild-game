@@ -21,6 +21,7 @@ namespace Rebuild.Game
         private float nextImpactTime;
 
         public DebrisDefinition Definition { get; private set; }
+        public float Mass => body.mass;
 
         public static DebrisPiece Create(Props props, Sound sound, Transform parent, DebrisPlacement placement)
         {
@@ -61,14 +62,20 @@ namespace Rebuild.Game
             // Fingers are wider than pipes, so the collider is a little generous.
             var box = root.AddComponent<BoxCollider>();
             box.size = new Vector3(size.x, Mathf.Max(size.y, 0.2f), Mathf.Max(size.z, 0.45f));
+            return Attach(root, placement.Definition, 1f + placement.Definition.Amount * 0.4f, sound);
+        }
+
+        /// <summary>Makes a finished model with a collider draggable. Where it stands now is its home.</summary>
+        public static DebrisPiece Attach(GameObject root, DebrisDefinition definition, float mass, Sound sound)
+        {
             var piece = root.AddComponent<DebrisPiece>();
             piece.body = root.GetComponent<Rigidbody>();
             piece.body.isKinematic = true;
-            piece.body.mass = 1f + placement.Definition.Amount * 0.4f;
+            piece.body.mass = mass;
             piece.body.angularDamping = 4f;
-            piece.shape = box;
+            piece.shape = root.GetComponent<Collider>();
             piece.sound = sound;
-            piece.Definition = placement.Definition;
+            piece.Definition = definition;
             piece.home = root.transform.position;
             piece.homeRotation = root.transform.rotation;
             return piece;
@@ -83,6 +90,7 @@ namespace Rebuild.Game
             body.useGravity = false;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             target = at;
+            StartCoroutine(Motion.Run(0.16f, t => transform.localScale = Vector3.one * Mathf.Lerp(1f, 1.07f, Motion.Back(t))));
         }
 
         public void MoveTo(Vector3 at) => target = at;
@@ -128,7 +136,9 @@ namespace Rebuild.Game
             // Heavier pieces lag further behind the finger, which gives them weight.
             float response = Mathf.Lerp(16f, 9f, Mathf.InverseLerp(1f, 4f, body.mass));
             body.linearVelocity = Vector3.ClampMagnitude((target - body.position) * response, 22f);
-            Vector3 lean = Quaternion.FromToRotation(transform.up, Vector3.up + body.linearVelocity * 0.02f).eulerAngles;
+            // It leans into the movement but keeps the way it lay on the ground.
+            Quaternion wanted = Quaternion.FromToRotation(Vector3.up, Vector3.up + body.linearVelocity * 0.03f) * homeRotation;
+            Vector3 lean = (wanted * Quaternion.Inverse(body.rotation)).eulerAngles;
             for (int i = 0; i < 3; i++) lean[i] = Mathf.DeltaAngle(0f, lean[i]);
             body.angularVelocity = lean * (Mathf.Deg2Rad * 9f);
         }
@@ -153,13 +163,14 @@ namespace Rebuild.Game
 
         private IEnumerator GlideHome()
         {
-            Vector3 from = transform.position;
+            Vector3 from = transform.position, grown = transform.localScale;
             Quaternion turn = transform.rotation;
             yield return Motion.Run(0.3f, t =>
             {
                 float s = Motion.Smooth(t);
                 Vector3 position = Vector3.Lerp(from, home, s) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * 0.3f);
                 transform.SetPositionAndRotation(position, Quaternion.Slerp(turn, homeRotation, s));
+                transform.localScale = Vector3.Lerp(grown, Vector3.one, s);
             });
             sound.Impact(Definition.Kind, 0.35f);
         }

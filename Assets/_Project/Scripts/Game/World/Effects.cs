@@ -13,7 +13,7 @@ namespace Rebuild.Game
             confetti = Create("Confetti", art.particle, 150, 0.9f, 1.8f);
         }
 
-        public void Dust(Vector3 position, Color color, int count)
+        public void Dust(Vector3 position, Color color, int count, float size = 1f)
         {
             for (int i = 0; i < count; i++)
             {
@@ -23,7 +23,7 @@ namespace Rebuild.Game
                     position = position + new Vector3(around.x, Random.value * 0.3f, around.y) * 0.4f,
                     velocity = new Vector3(around.x * 1.6f, Random.Range(0.3f, 1.4f), around.y * 1.6f),
                     startColor = Color.Lerp(color, Color.white, Random.Range(0.2f, 0.55f)),
-                    startSize = Random.Range(0.18f, 0.45f)
+                    startSize = Random.Range(0.18f, 0.45f) * size
                 }, 1);
             }
         }

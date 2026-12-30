@@ -1,7 +1,7 @@
 {
     "name": "Rebuild.Game",
     "rootNamespace": "Rebuild.Game",
-    "references": ["Rebuild.Core", "UnityEngine.UI", "Unity.InputSystem"],
+    "references": ["Unity.RenderPipelines.Core.Runtime", "Rebuild.Core", "UnityEngine.UI", "Unity.InputSystem"],
     "autoReferenced": true,
     "noEngineReferences": false
 }

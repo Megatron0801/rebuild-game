@@ -22,9 +22,9 @@ namespace Rebuild.EditorTools
     /// </summary>
     public static class LookDevBuilder
     {
-        private const string BakeryFolder = "Assets/_Project/Art/Buildings/Bakery";
-        private const string SharedFolder = "Assets/_Project/Art/Buildings/Shared";
-        private const string LookFolder = "Assets/_Project/Art/LookDev";
+        internal const string BakeryFolder = "Assets/_Project/Art/Buildings/Bakery";
+        internal const string SharedFolder = "Assets/_Project/Art/Buildings/Shared";
+        internal const string LookFolder = "Assets/_Project/Art/LookDev";
         private const string ScenePath = "Assets/_Project/Scenes/LookDev_Bakery.unity";
         private const string PipelinePath = "Assets/Settings/Mobile_RPAsset.asset";
         private const string RendererPath = "Assets/Settings/LookDev_Renderer.asset";
@@ -54,7 +54,7 @@ namespace Rebuild.EditorTools
 
         // Import settings
 
-        private static void ImportTexture(string path, bool normal)
+        internal static void ImportTexture(string path, bool normal, int size = 2048)
         {
             var importer = Importer<TextureImporter>(path);
             importer.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
@@ -63,17 +63,17 @@ namespace Rebuild.EditorTools
             importer.mipmapEnabled = true;
             importer.filterMode = FilterMode.Trilinear;
             importer.anisoLevel = 4;
-            importer.maxTextureSize = 2048;
+            importer.maxTextureSize = size;
             importer.textureCompression = TextureImporterCompression.CompressedHQ;
             importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
             {
-                name = "Android", overridden = true, maxTextureSize = 2048, format = TextureImporterFormat.ASTC_6x6
+                name = "Android", overridden = true, maxTextureSize = size, format = TextureImporterFormat.ASTC_6x6
             });
             importer.SaveAndReimport();
         }
 
         /// <summary>The models are built in metres, so they keep their size: a door is 2.4 m tall.</summary>
-        private static void ImportModel(string path)
+        internal static void ImportModel(string path)
         {
             var importer = Importer<ModelImporter>(path);
             importer.animationType = ModelImporterAnimationType.None;
@@ -86,12 +86,12 @@ namespace Rebuild.EditorTools
             importer.SaveAndReimport();
         }
 
-        private static T Importer<T>(string path) where T : AssetImporter =>
+        internal static T Importer<T>(string path) where T : AssetImporter =>
             AssetImporter.GetAtPath(path) as T ?? throw new BuildFailedException($"'{path}' is missing.");
 
         // Materials
 
-        private static Material Body(string state)
+        internal static Material Body(string state)
         {
             Material material = Lit($"{BakeryFolder}/Bakery_{state}_Body.mat", Color.white, 0f, 0.15f);
             material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{BakeryFolder}/Bakery_{state}_Color.png"));
@@ -119,7 +119,7 @@ namespace Rebuild.EditorTools
             return material;
         }
 
-        private static Material Lit(string path, Color colour, float metallic, float smoothness)
+        internal static Material Lit(string path, Color colour, float metallic, float smoothness)
         {
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             Material material = ProjectSetup.LoadOrCreate(path, () => new Material(shader));
@@ -133,7 +133,7 @@ namespace Rebuild.EditorTools
         // Rendering
 
         /// <summary>Gives look-dev its own renderer with ambient occlusion, so the prototype's stays as it is.</summary>
-        private static int ConfigureRenderer()
+        internal static int ConfigureRenderer()
         {
             var data = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(RendererPath);
             if (data == null)
@@ -337,7 +337,7 @@ namespace Rebuild.EditorTools
             return root;
         }
 
-        private static Color Hex(int rgb) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
+        internal static Color Hex(int rgb) => new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
 
         // Pictures and numbers
 

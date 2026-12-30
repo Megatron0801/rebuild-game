@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28cbdc08e58556e4e863653529f6128e, type: 3}
+  m_Name: Mission_BakeryDoor
+  m_EditorClassIdentifier: Rebuild.Game::Rebuild.Game.StreetMission
+  id: gv_bakery_door
+  parSeconds: 75
+  maxWaste: 4
+  gold: 400
+  experience: 120
+  library: {fileID: 11400000, guid: 0bb0b4dad81a3e24ea11bd8e7c180529, type: 2}
+  pieces:
+  - id: slab
+    debris: Concrete_Slab
+    position: {x: 0.3834491, y: 0.2629921, z: 4.346229}
+    rotation: {x: 0.0075303596, y: 0.17134263, z: -0.03517495, w: 0.98455465}
+    restingUnder:
+    - girder
+  - id: quoin
+    debris: Concrete_Quoin
+    position: {x: -1.546577, y: 0.25765926, z: 4.718374}
+    rotation: {x: 0.6653865, y: -0.13948172, z: 0.14536296, w: 0.7188013}
+    restingUnder:
+    - girder
+  - id: crate
+    debris: Wood_Crate
+    position: {x: 1.7461272, y: 0.5518488, z: 4.634387}
+    rotation: {x: 0.15678418, y: 0.094720535, z: 0.011996791, w: 0.9830071}
+    restingUnder:
+    - window
+  - id: girder
+    debris: Metal_Girder
+    position: {x: -0.5277821, y: 0.6867543, z: 4.4854045}
+    rotation: {x: 0.09767483, y: 0.06924267, z: -0.053719975, w: 0.99135226}
+    restingUnder:
+    - beam
+    - pipe
+    - plank
+  - id: beam
+    debris: Wood_Beam
+    position: {x: 0.11783382, y: 0.9958859, z: 4.330058}
+    rotation: {x: 0.06782883, y: -0.3356453, z: -0.0884226, w: 0.9353732}
+    restingUnder:
+    - pipe
+    - shutter
+    - plank
+  - id: window
+    debris: Glass_Window
+    position: {x: 1.7015704, y: 1.0830734, z: 4.506775}
+    rotation: {x: 0.15408392, y: 0.21703373, z: 0.03163736, w: 0.9634073}
+    restingUnder: []
+  - id: pipe
+    debris: Metal_Pipe
+    position: {x: -0.8765476, y: 1.1814957, z: 4.564612}
+    rotation: {x: 0.2818786, y: 0.41139644, z: 0.042708434, w: 0.8657214}
+    restingUnder: []
+  - id: shutter
+    debris: Wood_Shutter
+    position: {x: 0.4506253, y: 1.1333865, z: 4.4557467}
+    rotation: {x: 0.08160923, y: -0.17842217, z: -0.07555017, w: 0.9776491}
+    restingUnder: []
+  - id: plank
+    debris: Wood_Plank
+    position: {x: -0.24235311, y: 0.9780758, z: 4.6492014}
+    rotation: {x: 0.8142117, y: 0.39178813, z: -0.4246237, w: -0.057061512}
+    restingUnder: []
+  - id: lantern
+    debris: Glass_Lantern
+    position: {x: 3.012239, y: 0.21811558, z: 4.63358}
+    rotation: {x: 0.6676411, y: 0.16486588, z: -0.13418885, w: 0.71349}
+    restingUnder: []
