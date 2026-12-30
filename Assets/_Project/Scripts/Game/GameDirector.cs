@@ -318,8 +318,7 @@ namespace Rebuild.Game
             Current = Phase.Busy;
             hud.HideAction();
             yield return isoCamera.FlyTo(new Vector3(0, 0, 2.6f), isoCamera.SizeForWidth(9f), 0.6f);
-            Texture2D before = null, after = null;
-            yield return Photograph(photo => before = photo);
+            Texture2D before = Photograph();
             if (!house.TryUpgrade(player))
             {
                 Destroy(before);
@@ -334,26 +333,26 @@ namespace Rebuild.Game
             Haptics.Strong();
             yield return neighborhood.Grow(LifeFor(house.Stage), 1.4f);
             yield return new WaitForSeconds(0.9f);
-            yield return Photograph(photo => after = photo);
-            hud.ShowBeforeAfter(before, after, EnterYard);
+            hud.ShowBeforeAfter(before, Photograph(), EnterYard);
         }
 
-        private IEnumerator Photograph(System.Action<Texture2D> taken)
+        /// <summary>
+        /// Taken by the camera itself, so it holds no interface and does not depend on the screen being
+        /// drawn: waiting for the end of the frame can hang while the window is in the background.
+        /// </summary>
+        private Texture2D Photograph()
         {
-            hud.SetVisible(false);
-            yield return new WaitForEndOfFrame();
-            taken(AsColour(ScreenCapture.CaptureScreenshotAsTexture()));
-            hud.SetVisible(true);
-        }
-
-        /// <summary>Unity marks screenshots as linear data, which looks washed out when shown again.</summary>
-        private static Texture2D AsColour(Texture2D shot)
-        {
-            if (shot.isDataSRGB) return shot;
-            var photo = new Texture2D(shot.width, shot.height, shot.format, false, false);
-            photo.LoadRawTextureData(shot.GetRawTextureData<byte>());
+            var target = RenderTexture.GetTemporary(Screen.width, Screen.height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB, 4);
+            RenderTexture screen = mainCamera.targetTexture, active = RenderTexture.active;
+            mainCamera.targetTexture = target;
+            mainCamera.Render();
+            RenderTexture.active = target;
+            var photo = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+            photo.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
             photo.Apply(false, true);
-            Destroy(shot);
+            mainCamera.targetTexture = screen;
+            RenderTexture.active = active;
+            RenderTexture.ReleaseTemporary(target);
             return photo;
         }
 

@@ -1,7 +1,7 @@
 {
     "name": "Rebuild.Editor",
     "rootNamespace": "Rebuild.EditorTools",
-    "references": ["Rebuild.Core", "Rebuild.Game"],
+    "references": ["Rebuild.Core", "Rebuild.Game", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime"],
     "includePlatforms": ["Editor"],
     "autoReferenced": true
 }

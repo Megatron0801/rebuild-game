@@ -80,7 +80,7 @@ namespace Rebuild.EditorTools
             return material;
         }
 
-        private static void MakeTransparent(Material material)
+        internal static void MakeTransparent(Material material)
         {
             material.SetFloat("_Surface", 1f);
             material.SetFloat("_ZWrite", 0f);
@@ -93,7 +93,7 @@ namespace Rebuild.EditorTools
             material.renderQueue = (int)RenderQueue.Transparent;
         }
 
-        private static T LoadOrCreate<T>(string path, System.Func<T> create) where T : Object
+        internal static T LoadOrCreate<T>(string path, System.Func<T> create) where T : Object
         {
             var found = AssetDatabase.LoadAssetAtPath<T>(path);
             if (found != null) return found;

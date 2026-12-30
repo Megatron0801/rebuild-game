@@ -56,8 +56,6 @@ namespace Rebuild.Game
             finger.gameObject.SetActive(false);
         }
 
-        public void SetVisible(bool visible) => canvas.enabled = visible;
-
         public void SetGoal(string text) => goal.text = text;
 
         public void ShowPlayer(PlayerState player, bool instantly = false)

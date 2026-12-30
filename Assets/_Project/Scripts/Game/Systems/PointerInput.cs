@@ -29,7 +29,7 @@ namespace Rebuild.Game
 
         private void OnApplicationFocus(bool focused)
         {
-            if (!focused) Cancel();
+            if (!focused && enabled) Cancel(); // Unity calls this on a disabled component too.
         }
 
         private void Update()
