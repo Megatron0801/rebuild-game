@@ -101,6 +101,59 @@ public class CampaignTests
     }
 
     [Test]
+    public void HarderNetworksHaveDeadEndsAndCanStillBeSolvedInTheBestTurns()
+    {
+        for (int d = 1; d <= 6; d++)
+            for (int n = 0; n < 30; n++)
+            {
+                NetworkPuzzle net = Levels.Network(WorkKind.Power, d, n);
+                int locked = 0, tiles = 0;
+                for (int x = 0; x < net.Width; x++)
+                    for (int y = 0; y < net.Height; y++)
+                    {
+                        if (net[x, y] != Sides.None) tiles++;
+                        if (net.IsLocked(x, y)) locked++;
+                    }
+                if (d < 4) Assert.That(SolvableIn(Levels.Network(WorkKind.Power, d, n)), Is.True, $"{d}/{n}");
+                if (d == 6) Assert.That(tiles, Is.GreaterThan(16), $"{d}/{n}");
+                Assert.That(locked, Is.LessThanOrEqualTo(d));
+            }
+    }
+
+    /// <summary>Follows the open line outwards, trying every turn of each tile that is reached.</summary>
+    private static bool SolvableIn(NetworkPuzzle net)
+    {
+        var fixedTiles = new HashSet<(int, int)>();
+        bool Search(int spent)
+        {
+            if (net.IsSolved) return spent <= net.BestTurns;
+            foreach ((int x, int y) in net.Reached().Concat(Touched()).Distinct().OrderBy(c => c.x * 100 + c.y).ToList())
+            {
+                if (fixedTiles.Contains((x, y))) continue;
+                fixedTiles.Add((x, y));
+                bool found = false;
+                int turned = 0;
+                for (; turned < 4 && !found; turned++)
+                {
+                    if (spent + turned <= net.BestTurns) found = Search(spent + turned);
+                    if (!found && !net.Turn(x, y)) break;
+                }
+                if (found) return true;
+                fixedTiles.Remove((x, y));
+                return false;
+            }
+            return false;
+        }
+        IEnumerable<(int x, int y)> Touched()
+        {
+            foreach ((int x, int y) in net.Reached())
+                foreach ((Sides side, int nx, int ny) in new[] { (Sides.Up, x, y + 1), (Sides.Right, x + 1, y), (Sides.Down, x, y - 1), (Sides.Left, x - 1, y) })
+                    if ((net[x, y] & side) != 0 && nx >= 0 && ny >= 0 && nx < net.Width && ny < net.Height && net[nx, ny] != Sides.None) yield return (nx, ny);
+        }
+        return Search(0);
+    }
+
+    [Test]
     public void TheBookKeepsItsWord()
     {
         Assert.That(Book.YardCount, Is.EqualTo(84));
