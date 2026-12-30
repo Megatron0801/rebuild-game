@@ -1,0 +1,42 @@
+{
+  "comment": "First-pass values. tools/economy_sim.py plays them for 90 days; real players replace the guesses.",
+  "mission_gold": {
+    "base": 220,
+    "growth_per_mission": 0.022
+  },
+  "mission_material": {
+    "base": 16,
+    "growth_per_mission": 0.018
+  },
+  "star_bonus": 0.15,
+  "job_share_of_mission": 0.55,
+  "job_minutes": 1.6,
+  "daily_goal_gold_share": 0.8,
+  "building_count": 26,
+  "stages_per_building": 3,
+  "upgrade_gold": {
+    "base": 380,
+    "growth": 1.04
+  },
+  "upgrade_material": {
+    "base": 20,
+    "growth": 1.036
+  },
+  "vehicle_steps": 35,
+  "vehicle_gold": {
+    "base": 900,
+    "growth": 1.08
+  },
+  "story_upgrades_per_mission": 0.76,
+  "decoration_gold_in_missions": 1.5,
+  "decorations": 120,
+  "weekly_project_share": 0.12,
+  "ad": {
+    "max_per_day": 8,
+    "gold_share_of_mission": 0.25
+  },
+  "landmark_gold": {
+    "base": 20000,
+    "growth": 1.12
+  }
+}

@@ -1,0 +1,104 @@
+# no|type|building|minutes|title|what the player does|the decision|new or story beat
+@green_valley
+1|clear|bakery|1.0|Tabelanın altı|Fırın tabelasını örten beş tahtayı çeker|Hangi tahta önce gelir: üstteki serbest, alttaki sıkışık|Tutma ve sürükleme
+2|clear|bakery|1.5|Kapıyı aç|Kapıyı kapatan yığını üstten alta söker|Yanlış sıra yığını oynatır, doğru sıra yolu açar|Sıra seçimi. Rosa geri gelir
+3|sort|bakery|1.5|Tahta ve metal|İki kutuya malzeme ayırır|Karışık parçada önce hangisini sökeceği|Ayırma
+4|recycle|bakery|1.5|Bolt uyanıyor|Bozuk geri dönüşüm robotunu üç parçayla çalıştırır, malzemeyi işler|Az malzemeyle önce hangi türü işleyeceği|Geri dönüşüm. Bolt ekibe katılır
+5|restore|bakery|2.0|İlk ekmek|Çatı, duvar ve vitrini kendi topladığı malzemeyle onarır|Vitrin rengi oyuncunun seçimi|Önce/sonra anı ve altın iz
+6|clear|corner_house|1.5|Kırılacak eşya|Cam kavanozları ve pencereyi kırmadan taşır|Yavaş ve güvenli ya da hızlı ve riskli|Kırılgan malzeme, üç yıldız
+7|haul|repair_shop|2.0|Tek seferde|El arabasını dengeli yükleyip yokuştan indirir|Az sefer mi, güvenli yük mü|El arabası. Tamirhane açılır
+8|clear|repair_shop|2.0|Dar avlu|Dört boş karelik avluda parçalara yer açar|Büyük parçayı nereye geçici koyacağı|Sınırlı alan
+9|nature|park|2.0|İlk fidan|Parkı temizler, toprağı kabartır, üç fidan diker|Hangi ağacın nereye gölge vereceği|Doğa onarımı. Çocuklar döner
+10|project|street|3.0|Sokağın yarısı|İpucu olmadan temizler, ayırır, onarır|Kendi sırasını kendi kurar|İlk defter sayfası, ilk mahalle fotoğrafı
+11|road|street|2.0|Kapanan yol|Devrilen ağacı ve taşları küçük yükleyiciyle iter|İtecek yön: her itiş bir yeri açar, bir yeri kapatır|Yükleyici ve yol açma
+12|repair|street|2.0|Sönük lambalar|Kabloları doğru sırayla bağlayıp dört lambayı yakar|Tek hat mı, yedekli hat mı|Basit elektrik
+13|sort|repair_shop|2.0|Bandın hızı|Yürüyen bantta gelen parçaları ayırır|Bandı durdurma hakkı üç kez|Bantlı ayırma
+14|heritage|corner_house|2.5|Yarım sofra|Evin eski eşyalarını fırçayla ortaya çıkarır|Hangi eşya onarılır, hangisi olduğu gibi kalır|Tarihî onarım. Marta'nın çocukluk evi
+15|haul|bakery|2.0|Un çuvalları|Üç sokaktan fırına en kısa yolu kurar|Yolu onarmak mı, dolaşmak mı|Koleksiyon açılır
+16|clear|school|2.0|Okul bahçesi|Salıncağın üstündeki çatı parçalarını kaldırır|Destek kirişini en sona bırakmalı|Destek parçaları
+17|nature|park|2.0|Gölet|Suyu kirleten atığı toplar, sazları diker|Balıkların kaçacağı boş yolu açık tutar|Canlılar geri döner
+18|repair|school|2.0|Sıcak sınıf|Su borularını döndürerek ısıtmayı bağlar|İki sınıfı da besleyen kısa hat|Boru bağlama
+19|heritage|school|2.5|Duvardaki isimler|Boyanın altındaki eski çocuk resimlerini açar|Kazıma derinliği|2. defter sayfası
+20|road|clinic|2.5|Acil yol|Kliniğe giden yolu aracın sığacağı kadar açar|En az taşımayla yeterli genişlik|Alan verimliliği yıldızı
+21|sort|clinic|2.0|Temiz ve kirli|Yeniden kullanılacak ve işlenecek malzemeyi ayırır|Hasarlı parçayı tamir mi, geri dönüşüm mü|Parça kalitesi
+22|restore|clinic|2.5|Işıklar içeride|Kliniğin üç odasını sırayla onarır|Hangi oda önce açılır|Oda oda onarım
+23|haul|market|2.0|Pazar kuruluyor|Tezgâhları alana sığdırır|Yerleşim bulmacası|Alan yerleşimi
+24|clear|town_hall|2.5|Saat kulesi|Kulenin içindeki dişlileri sırayla indirir|Dişli sırası, üstteki alttakini tutar|Dikey yığın
+25|repair|town_hall|2.5|Zaman yeniden|Dişlileri yerleştirip saati çalıştırır|Büyük ve küçük dişlinin yeri|Dişli bağlama. Etkinlikler açılır
+26|nature|street|2.5|Yeşil koridor|Park ile okulu ağaçlarla birleştirir|Sınırlı fidanla kesintisiz gölge|Sincaplar yolu kullanır
+27|project|town_hall|3.0|Şenlik hazırlığı|Üç sokakta üç farklı işi birlikte bitirir|Ekibi hangi işe göndereceği|Ekip gönderme
+28|project|street|4.0|İlk ışık|Kasabanın bütün ışıklarını tek akşamda yakar|Güç hattının sırası|Bölge finali. Defterde fabrika çizimi bulunur
+@iron_district
+29|clear|gate|2.0|Paslı kapı|Fabrika kapısını kilitleyen hurdayı söker|Zinciri kesmek mi, çözmek mi|Emil uzaktan izler
+30|crane|yard|2.5|Emil'in vinci|Vinci ilk kez kullanır, iki yükü taşır|Sallanan yükü ne zaman bırakacağı|Vinç
+31|sort|foundry|2.0|Demir, bakır, çelik|Mıknatısla metal türlerini ayırır|Mıknatıs bakırı tutmaz: bakırı yalnız bırakır|Mıknatıs ucu
+32|crane|yard|2.5|Rüzgâr var|İlk kez rüzgârda konteyner taşır|Rüzgârın durduğu anı bekler|Sallanan yük
+33|repair|power|2.5|İlk kıvılcım|Santralin sigorta panosunu onarır|Hangi hatta ne kadar yük|Yük dengesi
+34|heritage|canteen|2.5|Son vardiya|Yemekhanede yarım kalmış masaları ortaya çıkarır|Eşyaların sahibini ipuçlarından bulma|3. defter sayfası
+35|production|foundry|2.5|İlk döküm|Hammadde, ısı ve kalıp sırasını kurar|Isı ile hız arasında denge|Üretim hattı
+36|road|yard|2.5|Ray üstünde|Vagonları makaslarla doğru hatta gönderir|Makas sırası|Raylı taşıma
+37|clear|warehouse|2.5|Raf labirenti|Dolu raflarda yıkılmadan yol açar|Ağırlık merkezini koruma|Denge
+38|crane|warehouse|2.5|Çatı kirişi|İki vinçle uzun bir kirişi birlikte taşır|İki ucu aynı hızda indirme|İkili kaldırma
+39|repair|power|2.5|Buhar hattı|Basınçlı boruları vanalarla yönlendirir|Önce hangi vana kapanır|Vana ve basınç
+40|project|foundry|3.5|Küçük fırın|Döküm atölyesini baştan sona çalıştırır|Üç işin sırası|Theo'nun ilk kendi işi
+41|haul|workers_row|2.0|Evlere dönüş|İşçi evlerine eşya taşır|Yük sırası teslim sırasının tersi|Teslimat sırası
+42|sort|recycling|2.5|Karışık bant|İki bantta aynı anda ayırma yapar|Hangi bandı yavaşlatacağı|Çift bant
+43|nature|canal|2.5|Pas rengi su|Kanaldaki pası filtre bitkileriyle temizler|Bitkinin akıntıya göre yeri|Doğal filtre
+44|clear|foundry|2.5|Söküm noktası|Eski bacayı güvenli yöne parça parça indirir|Kesim noktaları|Kontrollü söküm
+45|restore|workers_row|2.5|Altı kapı|Altı evi ortak malzemeyle onarır|Her aileye farklı ihtiyaç|Sakin istekleri
+46|production|recycling|2.5|Cam yeniden cam|Kırık camı eritip vitrin camı üretir|Renkleri karıştırmama|Yeni malzeme: işlenmiş cam
+47|heritage|canteen|2.5|Duvardaki imza|Emil'in genç hâlinin duvar resmini onarır|Eksik parçayı tamamlamak mı, boş bırakmak mı|Emil neden ayrıldığını anlatır
+48|crane|bridge|3.0|Asma geçit|Köprünün tabliyesini parça parça yerleştirir|Ortadan mı, uçlardan mı|Köprü kurma
+49|repair|bridge|2.5|Gerilim|Köprü halatlarını eşit gerer|Bir halat gerilince diğeri gevşer|Halat dengesi
+50|project|bridge|4.0|İki yaka|Köprüyü trafik akarken tamamlar|Araç geçişi ile iş sırası|Yarı yol: Defterin birden çok el yazısı olduğu anlaşılır
+51|haul|yard|2.5|Gece treni|Vagonları ağırlığa göre sıralar|Ağır vagon öne, kırılgan ortaya|Tren yükleme
+52|clear|tunnel|2.5|Tünelin sesi|Dar tünelde el feneriyle enkaz temizler|Işığı nereye koyacağı|Sınırlı görüş
+53|road|tunnel|2.5|Ekskavatör|Tünel çıkışını kepçeyle açar|Toprağı nereye dökeceği|Ekskavatör
+54|repair|power|2.5|Güneş çatısı|Panelleri gölgeye göre yerleştirir|Panel açısı ve gölge|Temiz enerji
+55|sort|recycling|2.5|Değerli kutu|Elektronik atığı küçük parçalara ayırır|Hassas parçayı önce kurtarma|Hassas söküm
+56|production|foundry|3.0|Üç ürün|Ray, kiriş ve lamba üretimini aynı hatta kurar|Sipariş sırası ve değişim süresi|Üretim planlama
+57|nature|canal|2.5|Kunduzlar|Kunduz yuvasını bozmadan kanalı açar|Suyun yeni yolu|Yaban hayat
+58|restore|canteen|2.5|Uzun masa|Yemekhaneyi kasabanın ortak mutfağına çevirir|Üç yerleşimden biri|Şehre kalıcı seçim
+59|crane|foundry|3.0|Büyük pota|Dev potayı rayda durdurup indirir|Frenleme zamanı|Ağır yük ustalığı
+60|heritage|museum|2.5|Fabrikanın hafızası|Eski makineleri müzeye yerleştirir|Zaman çizgisini doğru sıralama|4. defter sayfası
+61|project|power|3.5|Şehre ışık|Santrali Green Valley'e bağlar|Hat boyunca dört onarım sırası|İki bölge birbirini besler
+62|project|foundry|4.5|Büyük fırın|Bütün fabrikayı tek akışta çalıştırır|Vinç, hat ve enerji önceliği|Bölge finali. Defter denize işaret eder
+@blue_coast
+63|coast|beach|2.0|Gelgit|Kumsalı su yükselmeden temizler|Önce suya yakın olan|Gelgit. Mina ile tanışma
+64|drain|harbor|2.5|Su altındaki sokak|Izgaraları açıp suyu boşaltır|Açılan her ızgara suyu başka yere iter|Su tahliyesi
+65|sort|beach|2.0|Ağlar|Balık ağından yunus şamandırasını kurtarır, atığı ayırır|Düğüm sırası|Düğüm çözme
+66|repair|harbor|2.5|Pompa odası|Pompaları sırayla çalıştırır|Sınırlı güçle hangi pompa|Pompa
+67|clear|promenade|2.5|Fırtınadan kalan|Sahil yolundaki tekneleri kaldırır|Tekneyi takozla dengeleme|Dengesiz nesne
+68|heritage|lighthouse|2.5|Bekçinin odası|Fener odasındaki günlükleri kurutup sıralar|Tarih ipuçları|5. defter sayfası
+69|crane|harbor|2.5|Yüzen vinç|Dalgada yük kaldırır|Dalganın tepesinde bırakma|Hareketli zemin
+70|drain|canals|2.5|Kapaklar|Kanal kapaklarıyla suyu yönlendirir|Hangi mahalle önce kurur|Kapak ağı
+71|coast|reef|2.5|Mercan bahçesi|Kırık mercanları yeni yüzeye yerleştirir|Işık ve akıntı isteyen türler|Su altı görünümü
+72|project|harbor|3.5|Limanı uyandır|Rıhtımın üç bölümünü gelgit arasında onarır|Su çekilince ne yapılacağı|İlk tekne yanaşır
+73|haul|fish_market|2.0|Buz erimeden|Balık kasalarını taze ulaştırır|Kısa ama kalabalık yol|İsteğe bağlı süre hedefi
+74|restore|fish_market|2.5|Mavi tenteler|Balık pazarını onarıp tezgâh düzenler|Müşteri yolu|Yaya akışı
+75|repair|promenade|2.5|Işıklı sahil|Tuzdan bozulan hatları yeniler|Korumalı kablo sınırlı|Dayanıklı malzeme
+76|production|boatyard|3.0|Tekne gövdesi|Kaburga ve kaplama tahtasını sırayla takar|Eğime uygun tahta|Tekne yapımı
+77|nature|dunes|2.5|Kum tepeleri|Rüzgârı kıran bitkileri diker|Rüzgâr yönü|Kumul
+78|clear|hotel|2.5|Boş otel|Üç katlı otelde kat kat enkaz indirir|Asansör tek seferde bir tür taşır|Asansör
+79|drain|hotel|2.5|Bodrum katı|Bodrumu boşaltırken destek koyar|Su basıncı desteği geciktirir|Su ve destek birlikte
+80|heritage|hotel|3.0|Balo salonu|Tavan süslerini parçalardan birleştirir|Eksik parçayı altınla tamamlama|Altın iz tekniğini öğrenir
+81|road|causeway|2.5|Deniz yolu|Batık yolu taş dolguyla yükseltir|Taş boyutu ve dalga|Dolgu
+82|coast|reef|2.5|Kaplumbağa gecesi|Yuva yapan kaplumbağalar için ışık ve atık düzenler|Işık yolu gizlemeden kapanır|Gece görevi
+83|project|canals|3.5|Yükselen su|Üç mahalleyi fırtınadan korur|Kum torbası, pompa ve kapak paylaşımı|Fırtına
+84|crane|boatyard|3.0|Denize indirme|Tekneyi kızaktan suya indirir|Halat gevşetme hızı|Mina'nın teknesi
+85|sort|recycling_barge|2.5|Yüzen istasyon|Suda gelen atığı iki yandan toplar|Akıntı hızına göre taraf|Yüzer geri dönüşüm
+86|haul|islands|2.5|Üç ada|Üç adaya malzemeyi tek turda dağıtır|Rota ve yük|Tekneyle taşıma
+87|repair|islands|2.5|Rüzgâr gülleri|Rüzgâr türbinlerini yönlendirir|Biri diğerinin rüzgârını keser|Rüzgâr enerjisi
+88|heritage|islands|2.5|Ada okulu|Mina'nın okulunu kendi hatırladığı gibi kurar|İki farklı anı arasında seçim|Mina defterin sahibini anlatır
+89|coast|beach|2.5|Petrol izi|Bariyerlerle kirliliği çevirip toplar|Bariyer yönü|Bariyer
+90|drain|harbor|3.0|Kuru havuz|Havuzu boşaltıp gemi altını onarır|Su seviyesi ile iş sırası|Değişen su seviyesi
+91|production|boatyard|3.0|Yelken atölyesi|Kumaş, halat ve direk üretir|Ortak malzemeyi paylaştırma|Çok adımlı üretim
+92|nature|dunes|2.5|Göç yolu|Kuş sulak alanını eski hâline getirir|Su derinliği|Mevsimlik kuşlar
+93|restore|hotel|3.0|İlk misafir|Oteli geri dönenler için hazırlar|Üç tarzdan biri|Kalıcı görünüm seçimi
+94|road|causeway|3.0|Tramvay|Sahil tramvayının rayını döşer|Dönüş yarıçapı ve durak yeri|Ulaşım
+95|repair|lighthouse|3.0|Büyük mercek|Merceğin prizmalarını doğru açıya getirir|Işığın yolu|Işık bulmacası
+96|project|islands|3.5|Üç bölge, bir masa|Üç bölgeden malzeme ve ustaları birleştirir|Kimin hangi işe gideceği|Rosa, Emil ve Theo gelir
+97|heritage|lighthouse|3.0|Altın çatlak|Fenerin duvarını altınla onarır|Kırığı izleyip çizme|Bütün defter yazıları okunur
+98|crane|lighthouse|3.0|Tepeye|Merceği rüzgârda kuleye çıkarır|Bekleme ve düzeltme anları|Vinç ustalık sınavı
+99|project|harbor|4.0|Tekneler dönmeden|Limanı, kanalı ve elektriği aynı akşam hazır eder|Bütün mekaniklerin önceliği|Büyük birleşik görev
+100|project|lighthouse|4.5|Fener yanıyor|Feneri yakar, üç bölgenin ışıkları sırayla cevap verir|Son sayfaya şehrinin adını yazar|1. kitabın finali. Dağlardan bir ışık cevap verir
