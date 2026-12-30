@@ -55,21 +55,33 @@ namespace Rebuild.Game
             hopStart = Time.time;
         }
 
-        /// <summary>A finished cube jumps out in front of him and is collected.</summary>
-        public void Produce(int kind, Color colour)
+        /// <summary>A finished cube jumps out beside him and flies to where it is counted.</summary>
+        public void Produce(int kind, Color colour, System.Func<Vector3> counter, System.Action counted)
         {
             hopStart = Time.time;
             Transform cube = Instantiate(props.cubes[kind], transform).transform;
-            Vector3 from = new Vector3(0f, 0.35f, 0.45f), to = new Vector3(Random.Range(-1.35f, -0.95f), 0f, Random.Range(-0.35f, 0.35f));
-            effects.Dust(transform.TransformPoint(from), colour, 5);
-            StartCoroutine(Motion.Run(0.75f, t =>
+            Vector3 from = transform.TransformPoint(new Vector3(0f, 0.35f, 0.45f)), to = transform.TransformPoint(new Vector3(Random.Range(-1.35f, -0.95f), 0f, Random.Range(-0.35f, 0.35f)));
+            effects.Dust(from, colour, 5);
+            StartCoroutine(Deliver(cube, from, to, counter, counted));
+        }
+
+        private static IEnumerator Deliver(Transform cube, Vector3 from, Vector3 to, System.Func<Vector3> counter, System.Action counted)
+        {
+            Vector3 full = cube.localScale * 1.2f;
+            yield return Motion.Run(0.4f, t =>
             {
-                float hop = Mathf.Clamp01(t * 1.7f);
-                cube.localPosition = Vector3.Lerp(from, to, hop) + Vector3.up * (Mathf.Sin(hop * Mathf.PI) * 0.8f);
-                cube.localEulerAngles = new Vector3(0f, hop * 180f, 0f);
-                cube.localScale = Vector3.one * (t < 0.75f ? 1f : Mathf.Max(0.001f, (1f - t) * 4f));
-                if (t >= 1f) Destroy(cube.gameObject);
-            }));
+                cube.position = Vector3.Lerp(from, to, t) + Vector3.up * (Mathf.Sin(t * Mathf.PI) * 0.8f);
+                cube.localEulerAngles = new Vector3(0f, t * 180f, 0f);
+                cube.localScale = full * Mathf.Lerp(0.6f, 1f, t);
+            });
+            yield return Motion.Run(0.55f, t =>
+            {
+                cube.position = Vector3.Lerp(to, counter(), t * t);
+                cube.localEulerAngles = new Vector3(t * 220f, 180f + t * 260f, 0f);
+                cube.localScale = full * Mathf.Lerp(1f, 0.8f, t);
+            });
+            Destroy(cube.gameObject);
+            counted();
         }
 
         private void Awake()

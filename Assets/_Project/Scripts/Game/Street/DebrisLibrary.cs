@@ -18,6 +18,8 @@ namespace Rebuild.Game
             public GameObject prefab;
         }
 
+        /// <summary>Drawn over pieces that can be lifted now.</summary>
+        public Material rim;
         public Entry[] entries = Array.Empty<Entry>();
 
         public Entry Find(string id) =>

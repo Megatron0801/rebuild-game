@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c9614a606a2d3294c9ccd8f85e292350, type: 3}
   m_Name: DebrisLibrary
   m_EditorClassIdentifier: Rebuild.Game::Rebuild.Game.DebrisLibrary
+  rim: {fileID: 2100000, guid: a33f5e0c3e76e0d4384eb5564b043dfc, type: 2}
   entries:
   - id: Concrete_Block
     kind: 3
