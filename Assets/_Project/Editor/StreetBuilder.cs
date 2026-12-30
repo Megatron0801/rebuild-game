@@ -60,7 +60,7 @@ namespace Rebuild.EditorTools
         }
 
         [MenuItem("RE:BUILD/Bakery street/Open")]
-        public static void Open() => EditorApplication.delayCall += () =>
+        public static void Open()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             EditorSceneManager.OpenScene(ScenePath);
@@ -68,7 +68,7 @@ namespace Rebuild.EditorTools
             PlayModeWindow.SetCustomRenderingResolution(1080, 1920, "Look dev portrait");
             EditorApplication.ExecuteMenuItem("Window/General/Game");
             Debug.Log("STREET opened " + ScenePath);
-        };
+        }
 
         // Debris
 
