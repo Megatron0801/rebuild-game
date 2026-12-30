@@ -17,8 +17,8 @@ namespace Rebuild.Game
         private const string BakeryId = "gv_bakery";
         private const float RecycleSecondsPerUnit = 0.3f;
         // Framings: the focus point and the width in metres that must fit the screen.
-        private static readonly Vector3 WorkFocus = new Vector3(0f, 3.5f, 1.9f), RecycleFocus = new Vector3(-4.3f, 2.2f, 0.6f), WideFocus = new Vector3(-0.1f, 3.3f, 0.5f);
-        private const float WorkWidth = 11.8f, RecycleWidth = 9.5f, WideWidth = 18.4f;
+        private static readonly Vector3 WorkFocus = new Vector3(0f, 3.5f, 1.9f), RecycleFocus = new Vector3(-2.3f, 2.5f, 6.2f), WideFocus = new Vector3(-0.1f, 3.3f, 0.5f);
+        private const float WorkWidth = 11.8f, RecycleWidth = 9.8f, WideWidth = 18.4f;
         // Affordable even if every piece went into the wrong bin, so nobody can get stuck.
         private static readonly Cost RepairCost = new Cost(200, wood: 4, metal: 3, glass: 2, concrete: 3);
 
@@ -27,7 +27,8 @@ namespace Rebuild.Game
         [SerializeField] private StreetCamera streetCamera = null;
         [SerializeField] private RestorableBuilding building = null;
         [SerializeField] private Transform containerRow = null;
-        [SerializeField] private Transform recyclerSpot = null;
+        [SerializeField] private Transform boltSpot = null;
+        [SerializeField] private StreetProps tools = null;
 
         private readonly PlayerState player = new PlayerState();
         private readonly List<SortContainer> containers = new List<SortContainer>();
@@ -40,7 +41,7 @@ namespace Rebuild.Game
 
         private Sound sound;
         private Effects effects;
-        private RecyclerView recyclerView;
+        private Bolt bolt;
         private DebrisField field;
         private DragController drag;
         private Hud hud;
@@ -52,6 +53,7 @@ namespace Rebuild.Game
         public Phase Current { get; private set; } = Phase.Busy;
         public MissionSession Session => session;
         public RestorableBuilding Building => building;
+        public Bolt Bolt => bolt;
         public IReadOnlyList<SortContainer> Containers => containers;
         public Camera View => streetCamera.View;
         public bool IsRestored => bakery.IsMaxed;
@@ -68,14 +70,14 @@ namespace Rebuild.Game
             recycler = new Recycler(player, RecycleSecondsPerUnit);
             Load();
 
-            var props = new Props(art);
             sound = Child<Sound>("Sound");
             sound.Initialise();
             effects = Child<Effects>("Effects");
             effects.Initialise(art);
             for (int i = 0; i < MaterialKinds.Count; i++)
-                containers.Add(SortContainer.Create(props, containerRow, (MaterialKind)i, new Vector3((i - 1.5f) * 2.15f, 0f, 0f)));
-            recyclerView = RecyclerView.Create(props, effects, recyclerSpot, Vector3.zero);
+                containers.Add(SortContainer.Create(tools.containers[i], containerRow, (MaterialKind)i, new Vector3((1.5f - i) * 1.95f, 0f, 0f)));
+            bolt = Instantiate(tools.bolt, boltSpot);
+            bolt.Initialise(tools, effects);
             recycler.UnitProduced += OnUnitProduced;
             field = Child<DebrisField>("Debris");
             hud = Child<Hud>("Hud");
@@ -84,7 +86,7 @@ namespace Rebuild.Game
             hud.SettingsChanged += OnSettingsChanged;
             Input = gameObject.AddComponent<PointerInput>();
             drag = Child<DragController>("Drag");
-            drag.Initialise(Input, streetCamera, field, containers, sound, new Bounds(new Vector3(0f, 1.5f, 5.4f), new Vector3(13f, 0.1f, 3.6f)));
+            drag.Initialise(Input, streetCamera, field, containers, sound, new Bounds(new Vector3(0.7f, 1.5f, 5.4f), new Vector3(11.4f, 0.1f, 3.6f)));
             drag.Dropped += (piece, container) => StartCoroutine(Sort(piece, container));
             drag.Pinned += () => hud.Toast(Texts.Get("hint.pinned"));
         }
@@ -113,7 +115,7 @@ namespace Rebuild.Game
             taught = bestStars > 0;
             field.Spawn(mission, definition, sound, building.Ground);
             drag.Begin(session);
-            ShowTools(true, false);
+            containerRow.gameObject.SetActive(true);
             hud.HideAction();
             streetCamera.FlyTo(WorkFocus, WorkWidth, 0.6f);
             Current = Phase.Clearing;
@@ -151,6 +153,7 @@ namespace Rebuild.Game
             if (!finished) yield break;
             yield return new WaitForSeconds(0.6f);
             sound.Fanfare();
+            bolt.Celebrate();
             hud.ShowResult(session, CollectRewards);
         }
 
@@ -167,9 +170,10 @@ namespace Rebuild.Game
         private void Update()
         {
             if (Current != Phase.Clearing) return;
+            bolt.Watching = drag.Held != null ? drag.Held.transform : null;
             // Reading the settings should not cost the player a star.
             if (!hud.OverlayOpen) session.Tick(Time.deltaTime);
-            DebrisPiece first = taught || drag.Holding || hud.OverlayOpen ? null : field.FirstFree(session);
+            DebrisPiece first = taught || drag.Held != null || hud.OverlayOpen ? null : field.FirstFree(session);
             if (first == null)
             {
                 hud.HideFinger();
@@ -188,7 +192,7 @@ namespace Rebuild.Game
         {
             Current = Phase.Yard;
             hud.ShowPlayer(player);
-            ShowTools(!bakery.IsMaxed && !HasScrap(), HasScrap());
+            containerRow.gameObject.SetActive(!bakery.IsMaxed);
             if (bakery.IsMaxed)
             {
                 streetCamera.FlyTo(WideFocus, WideWidth, 0.7f);
@@ -210,13 +214,6 @@ namespace Rebuild.Game
             else StartMission();
         }
 
-        /// <summary>The work tools stand on the street only while they are needed.</summary>
-        private void ShowTools(bool bins, bool machine)
-        {
-            containerRow.gameObject.SetActive(bins);
-            recyclerSpot.gameObject.SetActive(machine);
-        }
-
         private bool HasScrap() =>
             Enumerable.Range(0, MaterialKinds.Count).Any(i => player.Scrap[(MaterialKind)i] >= Recycler.ScrapPerUnit);
 
@@ -225,27 +222,32 @@ namespace Rebuild.Game
             if (Current != Phase.Yard) yield break;
             Current = Phase.Busy;
             hud.HideAction();
-            sound.SetMachine(true);
-            recyclerView.Running = true;
             for (int i = 0; i < MaterialKinds.Count; i++)
             {
-                if (!recycler.TryStart((MaterialKind)i)) continue;
+                var kind = (MaterialKind)i;
+                if (player.Scrap[kind] < Recycler.ScrapPerUnit) continue;
+                yield return bolt.Feed(System.Array.Find(mission.library.entries, e => e.kind == kind).prefab, containers[i].Mouth);
+                sound.Impact(kind, 0.5f);
+                recycler.TryStart(kind);
+                sound.SetMachine(true);
+                bolt.Working = true;
                 while (recycler.IsRunning)
                 {
                     recycler.Tick(Time.deltaTime);
                     yield return null;
                 }
+                bolt.Working = false;
+                sound.SetMachine(false);
             }
-            recyclerView.Running = false;
-            sound.SetMachine(false);
+            bolt.Celebrate();
             Save();
-            yield return new WaitForSeconds(0.7f);
+            yield return new WaitForSeconds(1.1f);
             EnterYard();
         }
 
         private void OnUnitProduced(MaterialKind kind)
         {
-            recyclerView.Produce(kind);
+            bolt.Produce((int)kind, Props.ColorOf(kind));
             sound.Impact(kind, 0.35f);
             Haptics.Light();
             hud.ShowPlayer(player);
@@ -256,7 +258,7 @@ namespace Rebuild.Game
             if (Current != Phase.Yard) yield break;
             Current = Phase.Busy;
             hud.HideAction();
-            ShowTools(false, false);
+            containerRow.gameObject.SetActive(false);
             hud.SetGoal(Texts.Get("goal.bakery.busy"));
             yield return streetCamera.FlyTo(WideFocus, WideWidth - 2.2f, 0.7f);
             Texture2D before = Photo.Take(View);
@@ -271,6 +273,7 @@ namespace Rebuild.Game
             streetCamera.FlyTo(WideFocus, WideWidth, 5f);
             yield return building.Restore(effects, sound);
             sound.Fanfare();
+            bolt.Celebrate();
             effects.Confetti(new Vector3(-1f, 5f, 4.5f), 90);
             Haptics.Strong();
             yield return new WaitForSeconds(1.2f);

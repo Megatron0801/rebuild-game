@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ef65530da2517cf40aaa660f3b8d7084, type: 3}
+  m_Name: StreetProps
+  m_EditorClassIdentifier: Rebuild.Game::Rebuild.Game.StreetProps
+  containers:
+  - {fileID: 5234519881991801084, guid: cdd020990c5a2a54d8047e5c241eef54, type: 3}
+  - {fileID: 8720216646738477807, guid: a7261a11fa97f0744b622f22c164a0e7, type: 3}
+  - {fileID: 3064644312934350509, guid: a2bb8d16c7d209e4188704475a0d57d2, type: 3}
+  - {fileID: 6633080073246866825, guid: 2fc717815eeb1294abedb9b65fdfce03, type: 3}
+  cubes:
+  - {fileID: 7570873932308074747, guid: 45be30cfdcdb072448a90f3262a14dad, type: 3}
+  - {fileID: 2167819589043429726, guid: 708480afa2e6ffb4c95ab98968a84dee, type: 3}
+  - {fileID: 442887457255768496, guid: ae1cc0f6e837fed4981419225f24b14e, type: 3}
+  - {fileID: 2332054629176386374, guid: e26bf4d4dd52e5f478f658bc052522ec, type: 3}
+  bolt: {fileID: 1230158388750836562, guid: da089006925cb0a44a547508638fc611, type: 3}

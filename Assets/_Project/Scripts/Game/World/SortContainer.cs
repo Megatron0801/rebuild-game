@@ -43,6 +43,18 @@ namespace Rebuild.Game
             return container;
         }
 
+        /// <summary>A container that uses a finished model standing on its base.</summary>
+        public static SortContainer Create(GameObject prefab, Transform parent, MaterialKind kind, Vector3 position)
+        {
+            var root = new GameObject("Container " + kind);
+            root.transform.SetParent(parent, false);
+            root.transform.localPosition = position;
+            var container = root.AddComponent<SortContainer>();
+            container.Kind = kind;
+            container.model = Instantiate(prefab, root.transform).transform;
+            return container;
+        }
+
         public bool Catches(Vector3 point)
         {
             Vector3 offset = point - transform.position;

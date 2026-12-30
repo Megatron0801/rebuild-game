@@ -46,6 +46,7 @@ namespace Rebuild.PlayTests
             yield return new WaitForSeconds(1f);
             foreach (SortContainer container in game.Containers) AssertOnScreen(container.Mouth, container.name);
             foreach (DebrisPiece piece in UnityEngine.Object.FindObjectsByType<DebrisPiece>()) AssertOnScreen(piece.transform.position, piece.name);
+            AssertOnScreen(game.Bolt.Mouth, "Bolt");
             yield return Capture("1_start");
             yield return Measure("start");
 
@@ -161,6 +162,7 @@ namespace Rebuild.PlayTests
                 if (i == 11 && picture != null) yield return Capture(picture);
                 yield return new WaitForSeconds(0.02f);
             }
+            if (picture != null) Assert.That(Mathf.Abs(game.Bolt.HeadTurn), Is.GreaterThan(25f), "Bolt must watch the piece.");
             game.Input.Step(false, end);
         }
 

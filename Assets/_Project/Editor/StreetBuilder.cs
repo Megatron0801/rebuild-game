@@ -21,7 +21,7 @@ namespace Rebuild.EditorTools
     public static class StreetBuilder
     {
         public const string ScenePath = "Assets/_Project/Scenes/BakeryStreet.unity";
-        private const string DebrisFolder = "Assets/_Project/Art/Debris", PrefabFolder = "Assets/_Project/Prefabs/Debris", DataFolder = "Assets/_Project/Data";
+        private const string DebrisFolder = "Assets/_Project/Art/Debris", PrefabFolder = "Assets/_Project/Prefabs/Debris", PropsFolder = "Assets/_Project/Art/Props", ToolFolder = "Assets/_Project/Prefabs/Props", DataFolder = "Assets/_Project/Data";
 
         // Amount of scrap and felt weight (1 light, 4 heavy) of each model.
         private static readonly Dictionary<string, (int amount, float mass)> Weights = new Dictionary<string, (int, float)>
@@ -50,10 +50,11 @@ namespace Rebuild.EditorTools
         [MenuItem("RE:BUILD/Bakery street/Build")]
         public static void Build()
         {
-            foreach (string folder in new[] { PrefabFolder, DataFolder }) Directory.CreateDirectory(folder);
+            foreach (string folder in new[] { PrefabFolder, ToolFolder, DataFolder }) Directory.CreateDirectory(folder);
             AssetDatabase.Refresh();
-            DebrisLibrary library = CreateDebris();
-            CreateScene(library);
+            CreateDebris();
+            CreateProps();
+            CreateScene();
             AssetDatabase.SaveAssets();
             Debug.Log("STREET scene built.");
         }
@@ -71,16 +72,9 @@ namespace Rebuild.EditorTools
 
         // Debris
 
-        private static DebrisLibrary CreateDebris()
+        private static void CreateDebris()
         {
-            LookDevBuilder.ImportTexture($"{DebrisFolder}/Debris_Color.png", false, 1024);
-            LookDevBuilder.ImportTexture($"{DebrisFolder}/Debris_Normal.png", true, 1024);
-            LookDevBuilder.ImportModel($"{DebrisFolder}/Debris.fbx");
-            Material material = LookDevBuilder.Lit($"{DebrisFolder}/Debris.mat", Color.white, 0f, 0.25f);
-            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{DebrisFolder}/Debris_Color.png"));
-            material.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>($"{DebrisFolder}/Debris_Normal.png"));
-            material.EnableKeyword("_NORMALMAP");
-            material.enableInstancing = true;
+            Material material = ImportSet(DebrisFolder, "Debris");
 
             var entries = new List<DebrisLibrary.Entry>();
             foreach (MeshFilter source in AssetDatabase.LoadAssetAtPath<GameObject>($"{DebrisFolder}/Debris.fbx").GetComponentsInChildren<MeshFilter>())
@@ -106,8 +100,98 @@ namespace Rebuild.EditorTools
             var library = ProjectSetup.LoadOrCreate($"{DataFolder}/DebrisLibrary.asset", ScriptableObject.CreateInstance<DebrisLibrary>);
             library.entries = entries.ToArray();
             EditorUtility.SetDirty(library);
-            return library;
         }
+
+        /// <summary>Imports a model file with its two textures and returns the one material they share.</summary>
+        private static Material ImportSet(string folder, string name)
+        {
+            LookDevBuilder.ImportTexture($"{folder}/{name}_Color.png", false, 1024);
+            LookDevBuilder.ImportTexture($"{folder}/{name}_Normal.png", true, 1024);
+            LookDevBuilder.ImportModel($"{folder}/{name}.fbx");
+            Material material = LookDevBuilder.Lit($"{folder}/{name}.mat", Color.white, 0f, 0.25f);
+            material.SetTexture("_BaseMap", Load<Texture2D>($"{folder}/{name}_Color.png"));
+            material.SetTexture("_BumpMap", Load<Texture2D>($"{folder}/{name}_Normal.png"));
+            material.EnableKeyword("_NORMALMAP");
+            material.enableInstancing = true;
+            return material;
+        }
+
+        // Containers, cubes and Bolt
+
+        private static void CreateProps()
+        {
+            Material material = ImportSet(PropsFolder, "Props");
+            Dictionary<string, MeshFilter> models = Load<GameObject>($"{PropsFolder}/Props.fbx").GetComponentsInChildren<MeshFilter>().ToDictionary(m => m.sharedMesh.name);
+
+            // A model whose origin is moved to the middle of its base, so that it can simply be put on the ground.
+            GameObject Standing(string id)
+            {
+                if (!models.TryGetValue(id, out MeshFilter source)) throw new BuildFailedException($"Props.fbx has no '{id}'.");
+                Bounds bounds = source.sharedMesh.bounds;
+                var root = new GameObject(id);
+                var model = new GameObject("Model");
+                model.transform.SetParent(root.transform, false);
+                model.transform.localPosition = new Vector3(-bounds.center.x, -bounds.min.y, -bounds.center.z);
+                model.AddComponent<MeshFilter>().sharedMesh = source.sharedMesh;
+                model.AddComponent<MeshRenderer>().sharedMaterial = material;
+                GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{ToolFolder}/{id}.prefab");
+                Object.DestroyImmediate(root);
+                Debug.Log($"STREET {id}: {source.sharedMesh.GetIndexCount(0) / 3} triangles, {bounds.size:F2} m");
+                return prefab;
+            }
+
+            string[] kinds = Enum.GetNames(typeof(MaterialKind));
+            var tools = ProjectSetup.LoadOrCreate($"{DataFolder}/StreetProps.asset", ScriptableObject.CreateInstance<StreetProps>);
+            tools.containers = kinds.Select(k => Standing("Container_" + k)).ToArray();
+            tools.cubes = kinds.Select(k => Standing("Cube_" + k)).ToArray();
+            Standing("Wheelbarrow");
+            tools.bolt = CreateBolt(models["Bolt_Body"].transform.parent.gameObject, material);
+            EditorUtility.SetDirty(tools);
+        }
+
+        /// <summary>Hangs Bolt's separate parts under joints, so that a script can move them.</summary>
+        private static Bolt CreateBolt(GameObject source, Material material)
+        {
+            const float size = 0.8f;
+            var root = new GameObject("Bolt");
+            GameObject model = Object.Instantiate(source, root.transform);
+            model.transform.SetLocalPositionAndRotation(Vector3.zero, source.transform.localRotation);
+            Dictionary<string, MeshRenderer> parts = model.GetComponentsInChildren<MeshRenderer>().ToDictionary(p => p.GetComponent<MeshFilter>().sharedMesh.name);
+            Material shining = LookDevBuilder.Glowing("BoltEyes", LookDevBuilder.Hex(0xFFE9A8), 0f, 0.6f, LookDevBuilder.Hex(0xFFC35A) * 1.6f);
+            foreach (MeshRenderer part in parts.Values) part.sharedMaterial = part == parts["Bolt_Eyes"] ? shining : material;
+            Bounds Of(string part) => parts[part].bounds;
+            if (Of("Bolt_Eyes").center.z < Of("Bolt_Head").center.z) throw new BuildFailedException("Bolt does not face forwards.");
+            Debug.Log($"STREET Bolt: {parts.Values.Sum(p => p.GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0) / 3)} triangles, head {Of("Bolt_Head").min:F2} to {Of("Bolt_Head").max:F2}, tracks from {Of("Bolt_TrackLeft").min:F2}");
+
+            Transform Joint(string name, Transform parent, Vector3 at, params string[] hanging)
+            {
+                var joint = new GameObject(name).transform;
+                joint.SetParent(parent, false);
+                joint.position = at;
+                foreach (string part in hanging) parts[part].transform.SetParent(joint, true);
+                return joint;
+            }
+            Bounds lidBox = Of("Bolt_Lid"), left = Of("Bolt_ArmLeft"), right = Of("Bolt_ArmRight");
+            Transform body = Joint("Body", root.transform, new Vector3(0f, 0.3f, 0f), "Bolt_Body");
+            Transform head = Joint("Head", body, new Vector3(0f, 1.02f, 0f), "Bolt_Head");
+            Transform eyes = Joint("Eyes", head, Of("Bolt_Eyes").center, "Bolt_Eyes");
+            Transform lid = Joint("Lid", head, new Vector3(lidBox.center.x, lidBox.min.y, lidBox.min.z), "Bolt_Lid");
+            Transform armLeft = Joint("ArmLeft", body, new Vector3(left.center.x, 0.8f, 0f), "Bolt_ArmLeft");
+            Transform armRight = Joint("ArmRight", body, new Vector3(right.center.x, 0.8f, 0f), "Bolt_ArmRight");
+            Joint("Tracks", root.transform, Vector3.zero, "Bolt_TrackLeft", "Bolt_TrackRight");
+            Object.DestroyImmediate(model);
+            root.transform.localScale = Vector3.one * size;
+
+            var fields = new SerializedObject(root.AddComponent<Bolt>());
+            foreach ((string name, Transform joint) in new[] { ("body", body), ("head", head), ("eyes", eyes), ("lid", lid), ("armLeft", armLeft), ("armRight", armRight) })
+                fields.FindProperty(name).objectReferenceValue = joint;
+            fields.ApplyModifiedPropertiesWithoutUndo();
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{ToolFolder}/Bolt.prefab");
+            Object.DestroyImmediate(root);
+            return prefab.GetComponent<Bolt>();
+        }
+
+        // Mission
 
         /// <summary>Lets the pile fall with real physics, so nothing floats, and records who lies on whom.</summary>
         private static StreetMission CreateMission(DebrisLibrary library)
@@ -172,12 +256,15 @@ namespace Rebuild.EditorTools
 
         // Scene
 
-        private static void CreateScene(DebrisLibrary library)
+        private static void CreateScene()
         {
             foreach (string state in new[] { "Ruined", "Restored" })
                 AssetDatabase.ImportAsset($"{LookDevBuilder.BakeryFolder}/Bakery_{state}.fbx", ImportAssetOptions.ForceUpdate);
             int renderer = LookDevBuilder.ConfigureRenderer();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            // Loaded only now: opening a scene unloads assets that nothing uses yet.
+            var library = Load<DebrisLibrary>($"{DataFolder}/DebrisLibrary.asset");
+            var tools = Load<StreetProps>($"{DataFolder}/StreetProps.asset");
             StreetCamera camera = CreateCamera(renderer);
             Atmosphere atmosphere = CreateAtmosphere(camera.View);
 
@@ -191,12 +278,12 @@ namespace Rebuild.EditorTools
             Physics.SyncTransforms();
             StreetMission mission = CreateMission(library);
 
-            float road = Ground(new Vector3(0f, 0f, 6.35f)), lawn = Ground(new Vector3(-5.2f, 0f, -0.5f));
+            float road = Ground(new Vector3(0f, 0f, 6.35f)), corner = Ground(new Vector3(-5.2f, 0f, 6.4f));
             var row = new GameObject("Containers").transform;
-            row.SetPositionAndRotation(new Vector3(-0.9f, road, 6.45f), Quaternion.Euler(0f, 180f, 0f));
-            var spot = new GameObject("RecyclerSpot").transform;
-            spot.SetPositionAndRotation(new Vector3(-5.2f, lawn, -0.5f), Quaternion.Euler(0f, 180f, 0f));
-            Debug.Log($"STREET road at {road:F2}, lawn at {lawn:F2}");
+            row.SetPositionAndRotation(new Vector3(-0.55f, road, 6.35f), Quaternion.identity);
+            var spot = new GameObject("BoltSpot").transform;
+            spot.SetPositionAndRotation(new Vector3(-5.2f, corner, 6.4f), Quaternion.Euler(0f, -12f, 0f));
+            Debug.Log($"STREET road at {road:F2}, corner at {corner:F2}");
 
             var game = new GameObject("Game").AddComponent<StreetGame>();
             var fields = new SerializedObject(game);
@@ -205,7 +292,8 @@ namespace Rebuild.EditorTools
             fields.FindProperty("streetCamera").objectReferenceValue = camera;
             fields.FindProperty("building").objectReferenceValue = building;
             fields.FindProperty("containerRow").objectReferenceValue = row;
-            fields.FindProperty("recyclerSpot").objectReferenceValue = spot;
+            fields.FindProperty("boltSpot").objectReferenceValue = spot;
+            fields.FindProperty("tools").objectReferenceValue = tools;
             fields.ApplyModifiedPropertiesWithoutUndo();
 
             building.Show(false);

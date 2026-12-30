@@ -29,8 +29,9 @@ namespace Rebuild.Game
                 case MaterialKind.Glass: // Diamond with a shine.
                     mark = Mathf.Max(Mathf.Abs(p.x) + Mathf.Abs(p.y) - 0.68f, 0.07f - Mathf.Abs(p.x - p.y + 0.18f));
                     break;
-                default: // Solid block.
-                    mark = Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y)) - 0.46f;
+                default: // Three stacked blocks.
+                    float lower = Mathf.Max(Mathf.Abs(Mathf.Abs(p.x) - 0.31f) - 0.26f, Mathf.Abs(p.y + 0.27f) - 0.23f);
+                    mark = Mathf.Min(lower, Mathf.Max(Mathf.Abs(p.x) - 0.33f, Mathf.Abs(p.y - 0.27f) - 0.23f));
                     break;
             }
             Color color = Color.Lerp(badge, sign, Cover(mark));

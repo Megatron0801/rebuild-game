@@ -109,7 +109,7 @@ namespace Rebuild.EditorTools
             return material;
         }
 
-        private static Material Glowing(string name, Color colour, float metallic, float smoothness, Color emission)
+        internal static Material Glowing(string name, Color colour, float metallic, float smoothness, Color emission)
         {
             Material material = Lit($"{SharedFolder}/{name}.mat", colour, metallic, smoothness);
             // URP keeps the emission keyword only on materials that are flagged as directly emissive.

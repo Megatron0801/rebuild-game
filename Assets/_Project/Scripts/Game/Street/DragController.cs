@@ -25,7 +25,8 @@ namespace Rebuild.Game
         public event Action<DebrisPiece, SortContainer> Dropped;
         public event Action Pinned;
 
-        public bool Holding => held != null;
+        /// <summary>The piece in the player's hand, or null.</summary>
+        public DebrisPiece Held => held;
 
         public void Initialise(PointerInput input, StreetCamera camera, DebrisField debris, IReadOnlyList<SortContainer> bins, Sound audio, Bounds reach)
         {
@@ -113,8 +114,11 @@ namespace Rebuild.Game
         /// <summary>Accepts both where the finger points and where the lifted piece appears to be.</summary>
         private SortContainer ContainerUnder(Vector2 screen)
         {
-            Vector3 low = view.OnPlane(screen, 0.5f), high = view.OnPlane(screen, LiftHeight);
-            return containers.FirstOrDefault(c => c.Catches(low)) is SortContainer pointed ? pointed : containers.FirstOrDefault(c => c.Catches(high));
+            SortContainer pointed = Nearest(view.OnPlane(screen, 0.5f));
+            return pointed != null ? pointed : Nearest(view.OnPlane(screen, LiftHeight));
         }
+
+        private SortContainer Nearest(Vector3 point) =>
+            containers.Where(c => c.Catches(point)).OrderBy(c => (c.transform.position - point).sqrMagnitude).FirstOrDefault();
     }
 }
