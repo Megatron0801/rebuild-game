@@ -37,17 +37,19 @@ namespace Rebuild.Game
             loop.loop = true;
             music.clip = Music();
             music.loop = true;
-            music.volume = 0.35f;
             ApplySettings();
         }
 
         public void ApplySettings()
         {
-            effects.mute = loop.mute = !GameSettings.Effects;
-            if (GameSettings.Music && !music.isPlaying) music.Play();
-            else if (!GameSettings.Music) music.Stop();
+            effects.volume = loop.volume = GameSettings.Effects / 10f;
+            music.volume = GameSettings.Music * 0.05f;
+            if (GameSettings.Music > 0 && !music.isPlaying) music.Play();
+            else if (GameSettings.Music == 0) music.Stop();
         }
 
+        /// <summary>A quiet tap for buttons.</summary>
+        public void Tap() => Play(build, 0.25f);
         public void Pick() => Play(pick, 0.5f);
         public void Wrong() => Play(wrong, 0.6f);
         public void Chime() => Play(chime, 0.5f);

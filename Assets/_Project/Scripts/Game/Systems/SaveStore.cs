@@ -37,6 +37,17 @@ namespace Rebuild.Game
             }
         }
 
+        /// <summary>Puts the save out of use without destroying it.</summary>
+        public void SetAside()
+        {
+            foreach (string file in new[] { path, backup })
+            {
+                if (!File.Exists(file)) continue;
+                File.Copy(file, file + ".old", true);
+                File.Delete(file);
+            }
+        }
+
         /// <summary>Returns the newest readable save, or null for a new player.</summary>
         public SaveData Load() => Read(path) ?? Read(backup);
 

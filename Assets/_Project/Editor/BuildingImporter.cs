@@ -12,11 +12,12 @@ namespace Rebuild.EditorTools
     {
         private const float WallSize = 3f, FlatHeight = 0.5f;
 
-        public override uint GetVersion() => 3;
+        public override uint GetVersion() => 4;
 
         private void OnPostprocessModel(GameObject root)
         {
-            if (!assetPath.StartsWith("Assets/_Project/Art/Buildings/")) return;
+            bool city = assetPath.StartsWith("Assets/_Project/Art/City/City_");
+            if (!city && !assetPath.StartsWith("Assets/_Project/Art/Buildings/")) return;
             var filters = root.GetComponentsInChildren<MeshFilter>();
             float top = 0f;
             foreach (MeshFilter filter in filters)
@@ -24,7 +25,7 @@ namespace Rebuild.EditorTools
                 if (Vector3.Angle(filter.transform.up, Vector3.up) > 0.1f) context.LogImportWarning($"'{filter.name}' does not stand upright, so its parts will move sideways.");
                 top = Mathf.Max(top, filter.sharedMesh.bounds.max.y);
             }
-            foreach (MeshFilter filter in filters) Mark(filter.sharedMesh, top);
+            foreach (MeshFilter filter in filters) Mark(filter.sharedMesh, city ? filter.sharedMesh.bounds.max.y : top);
         }
 
         private static void Mark(Mesh mesh, float top)

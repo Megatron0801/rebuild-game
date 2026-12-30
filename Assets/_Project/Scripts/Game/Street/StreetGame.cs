@@ -14,7 +14,7 @@ namespace Rebuild.Game
     {
         public enum Phase { Clearing, Yard, Busy }
 
-        private const string BakeryId = "gv_bakery";
+        private const string BakeryId = "bakery";
         private const float RecycleSecondsPerUnit = 0.3f;
         // Framings: the focus point and the width in metres that must fit the screen.
         private static readonly Vector3 WorkFocus = new Vector3(1.25f, 1.6f, 1.9f), RecycleFocus = new Vector3(-1.4f, 1.1f, 6.4f), BoltFocus = new Vector3(-2.7f, 0.9f, 6.4f), WideFocus = new Vector3(-0.1f, 3.7f, 0.5f);
@@ -30,13 +30,11 @@ namespace Rebuild.Game
         [SerializeField] private Transform boltSpot = null;
         [SerializeField] private StreetProps tools = null;
 
-        private readonly PlayerState player = new PlayerState();
         private readonly List<SortContainer> containers = new List<SortContainer>();
-        private int bestStars;
         private bool taught;
-        private Building bakery;
+        private Progress progress;
+        private PlayerState player;
         private Recycler recycler;
-        private SaveStore store;
         private MissionSession session;
 
         private Sound sound;
@@ -46,9 +44,6 @@ namespace Rebuild.Game
         private DragController drag;
         private Hud hud;
 
-        /// <summary>Tests point this at a temporary folder, so they never touch real progress.</summary>
-        public static string SaveFolder { get; set; }
-
         public PointerInput Input { get; private set; }
         public Phase Current { get; private set; } = Phase.Busy;
         public MissionSession Session => session;
@@ -57,22 +52,16 @@ namespace Rebuild.Game
         public DragController Drag => drag;
         public IReadOnlyList<SortContainer> Containers => containers;
         public Camera View => streetCamera.View;
-        public bool IsRestored => bakery.IsMaxed;
+        public bool IsRestored => progress.City.IsRestored(BakeryId);
 
         private void Awake()
         {
-            Application.targetFrameRate = 60;
-            GameSettings.LoadLanguage();
-            // Its own folder: the prototype keeps a different save.
-            string folder = SaveFolder ?? System.IO.Path.Combine(Application.persistentDataPath, "street");
-            System.IO.Directory.CreateDirectory(folder);
-            store = new SaveStore(folder);
-            bakery = new Building(BakeryId, new[] { RepairCost });
+            progress = Progress.Current;
+            player = progress.Player;
             recycler = new Recycler(player, RecycleSecondsPerUnit);
-            Load();
-
-            sound = Child<Sound>("Sound");
-            sound.Initialise();
+            sound = Flow.Sound;
+            sound.ApplySettings();
+            GameSettings.ApplyPicture();
             effects = Child<Effects>("Effects");
             effects.Initialise(art);
             for (int i = 0; i < MaterialKinds.Count; i++)
@@ -82,6 +71,11 @@ namespace Rebuild.Game
             recycler.UnitProduced += OnUnitProduced;
             field = Child<DebrisField>("Debris");
             hud = Child<Hud>("Hud");
+            hud.Leave = () =>
+            {
+                Save();
+                Flow.Go(Flow.City);
+            };
             hud.Initialise(art);
             hud.ShowPlayer(player, true);
             hud.SettingsChanged += OnSettingsChanged;
@@ -94,9 +88,9 @@ namespace Rebuild.Game
 
         private void Start()
         {
-            building.Show(bakery.IsMaxed);
-            streetCamera.Place(bakery.IsMaxed ? WideFocus : WorkFocus, bakery.IsMaxed ? WideWidth : WorkWidth);
-            if (bakery.IsMaxed || HasScrap() || player.CanAfford(RepairCost)) EnterYard();
+            building.Show(IsRestored);
+            streetCamera.Place(IsRestored ? WideFocus : WorkFocus, IsRestored ? WideWidth : WorkWidth);
+            if (IsRestored || HasScrap() || player.CanAfford(RepairCost)) EnterYard();
             else StartMission();
         }
 
@@ -113,7 +107,7 @@ namespace Rebuild.Game
         {
             MissionDefinition definition = mission.Define();
             session = new MissionSession(definition);
-            taught = bestStars > 0;
+            taught = progress.Stars(mission.id) > 0;
             field.Spawn(mission, definition, sound, building.Ground);
             field.MarkFree(session);
             drag.Begin(session);
@@ -163,7 +157,7 @@ namespace Rebuild.Game
         private void CollectRewards()
         {
             if (!session.TryClaimRewards(player)) return;
-            bestStars = Mathf.Max(bestStars, session.Stars);
+            progress.KeepStars(mission.id, session.Stars);
             session = null;
             field.Clear();
             Save();
@@ -195,12 +189,12 @@ namespace Rebuild.Game
         {
             Current = Phase.Yard;
             hud.ShowPlayer(player);
-            containerRow.gameObject.SetActive(!bakery.IsMaxed);
-            if (bakery.IsMaxed)
+            containerRow.gameObject.SetActive(!IsRestored);
+            if (IsRestored)
             {
                 streetCamera.FlyTo(WideFocus, WideWidth, 0.7f);
                 hud.SetGoal(Texts.Get("goal.bakery.done"));
-                hud.SetAction(Texts.Get("button.replay"), true, Replay);
+                hud.SetAction(Texts.Get("button.city"), true, () => Flow.Go(Flow.City));
             }
             else if (HasScrap())
             {
@@ -270,12 +264,14 @@ namespace Rebuild.Game
             hud.SetGoal(Texts.Get("goal.bakery.busy"));
             yield return streetCamera.FlyTo(WideFocus, WideWidth - 2.2f, 0.7f);
             Texture2D before = Photo.Take(View);
-            if (!bakery.TryUpgrade(player))
+            if (!player.TryPay(RepairCost))
             {
                 Destroy(before);
                 EnterYard();
                 yield break;
             }
+            progress.City.Restore(BakeryId);
+            Flow.JustRestored = BakeryId;
             Save();
             hud.ShowPlayer(player);
             streetCamera.FlyTo(WideFocus, WideWidth, 5f);
@@ -288,16 +284,6 @@ namespace Rebuild.Game
             hud.ShowBeforeAfter(before, Photo.Take(View), EnterYard);
         }
 
-        /// <summary>Starts the street again. The bakery is a ruin once more, but gold and level stay.</summary>
-        private void Replay()
-        {
-            if (Current != Phase.Yard) return;
-            bakery = new Building(BakeryId, new[] { RepairCost });
-            building.Show(false);
-            Save();
-            StartMission();
-        }
-
         // Shared
 
         private void OnSettingsChanged()
@@ -308,19 +294,11 @@ namespace Rebuild.Game
             else if (Current == Phase.Yard) EnterYard();
         }
 
-        private void Load()
-        {
-            SaveData data = store.Load();
-            if (data == null) return;
-            data.Restore(player, new[] { bakery });
-            bestStars = data.missions?.Find(m => m.id == mission.id)?.bestStars ?? 0;
-        }
-
-        private void Save() => store.TrySave(SaveData.Capture(player, recycler, new[] { bakery }, new[] { new MissionSave { id = mission.id, bestStars = bestStars } }));
+        private void Save() => progress.Save(recycler);
 
         private void OnApplicationPause(bool paused)
         {
-            if (paused && store != null) Save();
+            if (paused && progress != null) Save();
         }
     }
 }

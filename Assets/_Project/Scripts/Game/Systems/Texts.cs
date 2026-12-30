@@ -1,53 +1,83 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Rebuild.Game
 {
-    /// <summary>Turkish and English texts. The other launch languages come after the prototype.</summary>
+    /// <summary>All texts, from the table Resources/Texts.txt. A new language is one more column there.</summary>
     public static class Texts
     {
-        private static readonly Dictionary<string, (string tr, string en)> Table = new Dictionary<string, (string, string)>
-        {
-            ["goal.clear"] = ("Enkazı doğru kutulara taşı  {0}/{1}", "Move the debris to the right bins  {0}/{1}"),
-            ["goal.recycle"] = ("Malzemeleri geri dönüştür", "Recycle your materials"),
-            ["goal.repair"] = ("Evi onarmaya hazırsın", "You are ready to repair the house"),
-            ["goal.next"] = ("Sıradaki alanı temizle", "Clear the next area"),
-            ["goal.done"] = ("Ev yeniden hayat buldu!", "The house is alive again!"),
-            ["goal.bakery.repair"] = ("Fırını onarmaya hazırsın", "You are ready to restore the bakery"),
-            ["goal.bakery.busy"] = ("Fırın yeniden kuruluyor", "The bakery is coming back"),
-            ["goal.bakery.done"] = ("Fırın yeniden açıldı!", "The bakery is open again!"),
-            ["button.replay"] = ("Yeniden oyna", "Play again"),
-            ["hint.drag"] = ("Parçayı aynı işaretli kutuya sürükle", "Drag the piece to the bin with the same sign"),
-            ["hint.pinned"] = ("Önce üstündeki parçayı kaldır", "Lift the piece on top first"),
-            ["hint.mixed"] = ("Yanlış kutu: malzemenin yarısı kayboldu", "Wrong bin: half of the material was lost"),
-            ["button.recycle"] = ("Geri dönüştür", "Recycle"),
-            ["button.repair"] = ("Onar", "Repair"),
-            ["button.next"] = ("Göreve başla", "Start mission"),
-            ["button.collect"] = ("Ödülü al", "Collect"),
-            ["button.continue"] = ("Devam", "Continue"),
-            ["result.title"] = ("Alan temizlendi!", "Area cleared!"),
-            ["result.stars"] = ("Süre {0} sn (hedef {1})   Kayıp {2} (sınır {3})", "Time {0}s (goal {1})   Lost {2} (limit {3})"),
-            ["result.reward"] = ("+{0} altın   +{1} deneyim", "+{0} gold   +{1} XP"),
-            ["before"] = ("ÖNCE", "BEFORE"),
-            ["after"] = ("SONRA", "AFTER"),
-            ["restored"] = ("Yeniden inşa edildi!", "Rebuilt!"),
-            ["level"] = ("Seviye {0}", "Level {0}"),
-            ["settings"] = ("Ayarlar", "Settings"),
-            ["settings.music"] = ("Müzik", "Music"),
-            ["settings.effects"] = ("Efektler", "Effects"),
-            ["settings.haptics"] = ("Titreşim", "Vibration"),
-            ["settings.language"] = ("Dil: Türkçe", "Language: English"),
-            ["on"] = ("Açık", "On"),
-            ["off"] = ("Kapalı", "Off")
-        };
+        private static readonly Dictionary<string, string[]> Table = new Dictionary<string, string[]>();
+        private static string[] languages;
+        private static int current = -1;
 
-        public static bool Turkish { get; set; } = Application.systemLanguage == SystemLanguage.Turkish;
+        public static IReadOnlyList<string> Languages
+        {
+            get
+            {
+                Read();
+                return languages;
+            }
+        }
+
+        public static IEnumerable<string> Keys
+        {
+            get
+            {
+                Read();
+                return Table.Keys;
+            }
+        }
+
+        /// <summary>The language's code. An unknown one falls back to English.</summary>
+        public static string Language
+        {
+            get
+            {
+                Read();
+                return languages[current];
+            }
+            set
+            {
+                Read();
+                current = Array.IndexOf(languages, value);
+                if (current < 0) current = Array.IndexOf(languages, "en");
+            }
+        }
 
         public static string Get(string key, params object[] values)
         {
-            (string tr, string en) = Table[key];
-            string text = Turkish ? tr : en;
-            return values.Length == 0 ? text : string.Format(text, values);
+            Read();
+            return In(current, key, values);
+        }
+
+        public static string In(int language, string key, params object[] values)
+        {
+            if (!Table.TryGetValue(key, out string[] row))
+            {
+                Debug.LogError($"There is no text for '{key}'.");
+                return key;
+            }
+            return values.Length == 0 ? row[language] : string.Format(row[language], values);
+        }
+
+        private static void Read()
+        {
+            if (languages != null) return;
+            foreach (string line in Resources.Load<TextAsset>("Texts").text.Split('\n').Select(l => l.TrimEnd('\r')))
+            {
+                if (line.Length == 0 || line[0] == '#') continue;
+                string[] cells = line.Split('|');
+                if (languages == null)
+                {
+                    languages = cells.Skip(1).ToArray();
+                    continue;
+                }
+                if (cells.Length != languages.Length + 1) throw new FormatException($"The text '{cells[0]}' has {cells.Length - 1} languages instead of {languages.Length}.");
+                Table.Add(cells[0], cells.Skip(1).Select(c => c.Replace("\\n", "\n")).ToArray());
+            }
+            Language = Application.systemLanguage == SystemLanguage.Turkish ? "tr" : "en";
         }
     }
 }

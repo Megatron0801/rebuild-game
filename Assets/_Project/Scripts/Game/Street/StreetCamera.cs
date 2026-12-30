@@ -15,6 +15,8 @@ namespace Rebuild.Game
         private Coroutine flight;
 
         public Camera View => view;
+        public Vector3 Focus => focus;
+        public float Width => width;
 
         public void Place(Vector3 at, float widthInMetres)
         {
@@ -36,7 +38,10 @@ namespace Rebuild.Game
             return flight;
         }
 
-        public void Shake(float strength) => shake = Mathf.Max(shake, strength);
+        public void Shake(float strength)
+        {
+            if (!GameSettings.ReducedMotion) shake = Mathf.Max(shake, strength);
+        }
 
         /// <summary>The point under a screen position on a horizontal plane.</summary>
         public Vector3 OnPlane(Vector2 screen, float height)

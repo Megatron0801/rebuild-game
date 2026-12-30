@@ -7,7 +7,7 @@ namespace Rebuild.Core
     [Serializable]
     public sealed class SaveData
     {
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;
 
         public int version = CurrentVersion;
         public int gold;
@@ -16,6 +16,12 @@ namespace Rebuild.Core
         public int[] materials = new int[MaterialKinds.Count];
         public List<BuildingSave> buildings = new List<BuildingSave>();
         public List<MissionSave> missions = new List<MissionSave>();
+        /// <summary>Since version 2: places of the city that are finished.</summary>
+        public List<string> restored = new List<string>();
+        /// <summary>Since version 2: buildings that are being repaired part by part.</summary>
+        public List<RepairSave> repairs = new List<RepairSave>();
+        /// <summary>Since version 2: scenes and lessons that need not be shown again.</summary>
+        public List<string> seen = new List<string>();
 
         public static SaveData Capture(PlayerState player, Recycler recycler,
             IEnumerable<Building> buildings, IEnumerable<MissionSave> missions)
@@ -41,6 +47,7 @@ namespace Rebuild.Core
         {
             if (version > CurrentVersion)
                 throw new NotSupportedException($"Save version {version} is newer than this game supports.");
+            Upgrade();
             player.Load(gold, experience, scrap, materials);
             foreach (Building target in targets)
             {
@@ -48,6 +55,21 @@ namespace Rebuild.Core
                 if (saved != null) target.Load(saved.stage);
             }
         }
+
+        /// <summary>Brings an older save up to date. The first version knew the bakery as a building of its own.</summary>
+        private void Upgrade()
+        {
+            restored = restored ?? new List<string>();
+            if (version < 2 && buildings != null && buildings.Exists(b => b.id == "gv_bakery" && b.stage > 0) && !restored.Contains("bakery")) restored.Add("bakery");
+            version = CurrentVersion;
+        }
+    }
+
+    [Serializable]
+    public sealed class RepairSave
+    {
+        public string id;
+        public int parts;
     }
 
     [Serializable]

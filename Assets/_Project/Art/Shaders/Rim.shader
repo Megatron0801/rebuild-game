@@ -20,6 +20,8 @@ Shader "Rebuild/Rim"
             #pragma fragment Fragment
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
+            float _Calm;
+
             CBUFFER_START(UnityPerMaterial)
                 half4 _Colour;
                 half _Power;
@@ -39,7 +41,7 @@ Shader "Rebuild/Rim"
             half4 Fragment(Varyings input) : SV_Target
             {
                 half edge = pow(1 - saturate(dot(normalize(input.normalWS), GetWorldSpaceNormalizeViewDir(input.positionWS))), _Power);
-                half pulse = 0.6 + 0.4 * sin(_Time.y * 3.2);
+                half pulse = 0.6 + 0.4 * (1 - _Calm) * sin(_Time.y * 3.2);
                 return half4(_Colour.rgb * ((edge + 0.1) * pulse), 0);
             }
             ENDHLSL

@@ -28,14 +28,15 @@ namespace Rebuild.PlayTests
         public IEnumerator Open()
         {
             folder = Path.Combine(Path.GetTempPath(), "rebuild-test-" + Guid.NewGuid());
-            StreetGame.SaveFolder = folder;
+            Progress.Folder = folder;
             yield return Reload();
         }
 
         [TearDown]
         public void Close()
         {
-            StreetGame.SaveFolder = null;
+            Progress.Folder = null;
+            Progress.Forget();
             Directory.Delete(folder, true);
         }
 
@@ -235,6 +236,7 @@ namespace Rebuild.PlayTests
 
         private IEnumerator Reload()
         {
+            Progress.Forget();
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Project/Scenes/BakeryStreet.unity", new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             game = UnityEngine.Object.FindAnyObjectByType<StreetGame>();

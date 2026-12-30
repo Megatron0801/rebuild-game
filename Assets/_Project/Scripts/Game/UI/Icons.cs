@@ -66,6 +66,82 @@ namespace Rebuild.Game
             return new Color(1f, 1f, 1f, Cover(Mathf.Max(p.magnitude - teeth, 0.32f - p.magnitude)));
         });
 
+        /// <summary>A map pin: white, to be tinted, with a pale edge that sets it off from any ground.</summary>
+        public static Sprite Pin => Draw("pin", p =>
+        {
+            float head = (p - new Vector2(0f, 0.22f)).magnitude - 0.74f;
+            float tip = Triangle(p, new Vector2(0.5f, -0.3f), new Vector2(-0.5f, -0.3f), new Vector2(0f, -0.97f));
+            float edge = Mathf.Min(head, tip);
+            Color color = Color.Lerp(new Color(1.6f, 1.6f, 1.5f), new Color(0.8f, 0.8f, 0.8f), Cover(edge + 0.09f));
+            color.a = Cover(edge);
+            return color;
+        });
+
+        public static Sprite Pause => Draw("pause", p => Sign(Mathf.Max(Mathf.Abs(Mathf.Abs(p.x) - 0.35f) - 0.19f, Mathf.Abs(p.y) - 0.7f)));
+
+        public static Sprite Lock => Draw("lock", p =>
+        {
+            float body = Mathf.Max(Mathf.Abs(p.x) - 0.58f, Mathf.Abs(p.y + 0.3f) - 0.45f);
+            float bow = Mathf.Max(Mathf.Abs(new Vector2(p.x, Mathf.Max(p.y - 0.3f, 0f)).magnitude - 0.38f) - 0.1f, -p.y);
+            return Sign(Mathf.Min(body, bow));
+        });
+
+        public static Sprite Check => Draw("check", p => Sign(Mathf.Min(Segment(p, new Vector2(-0.6f, 0f), new Vector2(-0.15f, -0.45f)), Segment(p, new Vector2(-0.15f, -0.45f), new Vector2(0.65f, 0.5f))) - 0.14f));
+
+        /// <summary>The sign of a kind of work: crate, wrecking ball, drop or lightning.</summary>
+        public static Sprite For(WorkKind work) => Draw("work" + work, p =>
+        {
+            switch (work)
+            {
+                case WorkKind.Clearing: // A crate with crossed boards.
+                    float frame = Mathf.Abs(Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y)) - 0.62f) - 0.1f;
+                    return Sign(Mathf.Min(frame, Mathf.Max(Mathf.Min(Mathf.Abs(p.x - p.y), Mathf.Abs(p.x + p.y)) * 0.7f - 0.08f, Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y)) - 0.62f)));
+                case WorkKind.Demolition: // A ball on its chain.
+                    return Sign(Mathf.Min((p - new Vector2(-0.15f, -0.3f)).magnitude - 0.5f, Segment(p, new Vector2(0f, 0.1f), new Vector2(0.45f, 0.85f)) - 0.08f));
+                case WorkKind.Water:
+                    float r = 0.52f, y = p.y + 0.28f;
+                    float drop = y < 0.2f ? new Vector2(p.x, y).magnitude - r : Mathf.Abs(p.x) - Mathf.Lerp(0.48f, 0f, (y - 0.2f) / 0.98f);
+                    return Sign(drop * 0.9f);
+                default: // Two triangles of a bolt.
+                    return Sign(Mathf.Min(Triangle(p, new Vector2(0.25f, 0.9f), new Vector2(-0.55f, -0.12f), new Vector2(0.12f, -0.12f)), Triangle(p, new Vector2(-0.25f, -0.9f), new Vector2(0.55f, 0.12f), new Vector2(-0.12f, 0.12f))));
+            }
+        });
+
+        /// <summary>A card's face: cream paper in a wooden frame.</summary>
+        public static Sprite Paper => Draw("paper", p =>
+        {
+            float edge = Rounded(p);
+            Color color = Color.Lerp(Color.Lerp(Ui.Wood, Props.Hex(0x7C5230), Cover(edge + 0.045f) > 0.5f ? 0f : 1f), Ui.Cream, Cover(edge + 0.13f));
+            color.a = Cover(edge);
+            return color;
+        }, 32f);
+
+        /// <summary>A button's face: white, to be tinted, with a darker lip below.</summary>
+        public static Sprite Button => Draw("button", p =>
+        {
+            float shade = Mathf.Lerp(0.74f, 1f, Cover(Rounded(p + new Vector2(0f, -0.14f)) + 0.0f));
+            return new Color(shade, shade, shade, Cover(Rounded(p)));
+        }, 32f);
+
+        public static Sprite Pill => Draw("pill", p => new Color(1f, 1f, 1f, Cover(p.magnitude - 0.97f)), 47f);
+
+        private static float Rounded(Vector2 p) => new Vector2(Mathf.Max(Mathf.Abs(p.x) - 0.4f, 0f), Mathf.Max(Mathf.Abs(p.y) - 0.4f, 0f)).magnitude - 0.58f;
+
+        private static Color Sign(float distance) => new Color(1f, 1f, 1f, Cover(distance));
+
+        private static float Segment(Vector2 p, Vector2 a, Vector2 b) => (p - a - (b - a) * Mathf.Clamp01(Vector2.Dot(p - a, b - a) / (b - a).sqrMagnitude)).magnitude;
+
+        private static float Triangle(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
+        {
+            // The corners run anticlockwise, so the outside is on the right of every edge.
+            float Side(Vector2 from, Vector2 to)
+            {
+                Vector2 along = (to - from).normalized;
+                return (p.x - from.x) * along.y - (p.y - from.y) * along.x;
+            }
+            return Mathf.Max(Side(a, b), Side(b, c), Side(c, a));
+        }
+
         /// <summary>Rounded rectangle that stretches without distorting its corners.</summary>
         public static Sprite Panel => Draw("panel", p =>
         {

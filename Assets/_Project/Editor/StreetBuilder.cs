@@ -110,10 +110,10 @@ namespace Rebuild.EditorTools
         }
 
         /// <summary>Imports a model file with its two textures and returns the one material they share.</summary>
-        private static Material ImportSet(string folder, string name)
+        internal static Material ImportSet(string folder, string name, int size = 1024)
         {
-            LookDevBuilder.ImportTexture($"{folder}/{name}_Color.png", false, 1024);
-            LookDevBuilder.ImportTexture($"{folder}/{name}_Normal.png", true, 1024);
+            LookDevBuilder.ImportTexture($"{folder}/{name}_Color.png", false, size);
+            LookDevBuilder.ImportTexture($"{folder}/{name}_Normal.png", true, size);
             LookDevBuilder.ImportModel($"{folder}/{name}.fbx");
             Material material = LookDevBuilder.Lit($"{folder}/{name}.mat", Color.white, 0f, 0.25f);
             material.SetTexture("_BaseMap", Load<Texture2D>($"{folder}/{name}_Color.png"));
@@ -307,8 +307,14 @@ namespace Rebuild.EditorTools
             building.Show(false);
             camera.Place(new Vector3(1.25f, 1.6f, 1.9f), 8.9f);
             EditorSceneManager.SaveScene(scene, ScenePath);
-            if (EditorBuildSettings.scenes.All(s => s.path != ScenePath))
-                EditorBuildSettings.scenes = EditorBuildSettings.scenes.Append(new EditorBuildSettingsScene(ScenePath, true)).ToArray();
+            Include(ScenePath);
+        }
+
+        /// <summary>Puts a scene into the build.</summary>
+        internal static void Include(string scene)
+        {
+            if (EditorBuildSettings.scenes.All(s => s.path != scene))
+                EditorBuildSettings.scenes = EditorBuildSettings.scenes.Append(new EditorBuildSettingsScene(scene, true)).ToArray();
         }
 
         private static float Ground(Vector3 at)
@@ -317,7 +323,7 @@ namespace Rebuild.EditorTools
             return hit.point.y;
         }
 
-        private static StreetCamera CreateCamera(int renderer)
+        internal static StreetCamera CreateCamera(int renderer)
         {
             var camera = new GameObject("Main Camera", typeof(Camera), typeof(AudioListener)) { tag = "MainCamera" }.GetComponent<Camera>();
             camera.transform.rotation = Quaternion.Euler(30f, 150f, 0f);
@@ -336,7 +342,7 @@ namespace Rebuild.EditorTools
             return street;
         }
 
-        private static Atmosphere CreateAtmosphere()
+        internal static Atmosphere CreateAtmosphere()
         {
             var root = new GameObject("Atmosphere");
             var sun = new GameObject("Sun", typeof(Light)).GetComponent<Light>();
@@ -379,25 +385,30 @@ namespace Rebuild.EditorTools
         /// <summary>The sky and the street beyond the plot. Neighbouring houses will stand on this later.</summary>
         private static void CreateSurroundings(Transform camera)
         {
-            Transform Quad(string name, string shaderFile)
-            {
-                var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                quad.name = name;
-                Object.DestroyImmediate(quad.GetComponent<Collider>());
-                Shader shader = Load<Shader>($"{ShaderFolder}/{shaderFile}.shader");
-                var skin = quad.GetComponent<MeshRenderer>();
-                skin.sharedMaterial = ProjectSetup.LoadOrCreate($"{DataFolder}/{shaderFile}.mat", () => new Material(shader));
-                skin.shadowCastingMode = ShadowCastingMode.Off;
-                return quad.transform;
-            }
-            Transform sky = Quad("Backdrop", "Backdrop");
-            sky.SetParent(camera, false);
-            sky.localPosition = Vector3.forward * 20f;
+            CreateSky(camera);
             Transform street = Quad("Street beyond", "StreetGround");
             street.SetPositionAndRotation(new Vector3(0f, -0.17f, 4f), Quaternion.Euler(90f, 0f, 0f));
             street.localScale = new Vector3(44f, 42f, 1f);
         }
 
+        internal static void CreateSky(Transform camera)
+        {
+            Transform sky = Quad("Backdrop", "Backdrop");
+            sky.SetParent(camera, false);
+            sky.localPosition = Vector3.forward * 20f;
+        }
+
+        private static Transform Quad(string name, string shaderFile)
+        {
+            var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            quad.name = name;
+            Object.DestroyImmediate(quad.GetComponent<Collider>());
+            Shader shader = Load<Shader>($"{ShaderFolder}/{shaderFile}.shader");
+            var skin = quad.GetComponent<MeshRenderer>();
+            skin.sharedMaterial = ProjectSetup.LoadOrCreate($"{DataFolder}/{shaderFile}.mat", () => new Material(shader));
+            skin.shadowCastingMode = ShadowCastingMode.Off;
+            return quad.transform;
+        }
         private static RestorableBuilding.Model CreateModel(string state, Transform parent)
         {
             var root = (GameObject)PrefabUtility.InstantiatePrefab(Load<GameObject>($"{LookDevBuilder.BakeryFolder}/Bakery_{state}.fbx"), parent);
@@ -421,7 +432,7 @@ namespace Rebuild.EditorTools
         }
 
         /// <summary>The Assemble twin of a material: the same surface, but its parts can move.</summary>
-        private static Material Moving(string name, Material still, bool vanish)
+        internal static Material Moving(string name, Material still, bool vanish)
         {
             Shader shader = Load<Shader>($"{ShaderFolder}/Assemble.shader");
             Material material = ProjectSetup.LoadOrCreate($"{LookDevBuilder.SharedFolder}/{name}_Moving.mat", () => new Material(shader));
@@ -436,11 +447,11 @@ namespace Rebuild.EditorTools
 
         private static Material Material(string name) => Load<Material>($"{LookDevBuilder.SharedFolder}/{name}.mat");
 
-        private static T Load<T>(string path) where T : Object =>
+        internal static T Load<T>(string path) where T : Object =>
             AssetDatabase.LoadAssetAtPath<T>(path) ?? throw new BuildFailedException($"'{path}' is missing.");
 
         /// <summary>The prototype's base materials, but with soft round dust instead of squares.</summary>
-        private static ArtLibrary CreateArt()
+        internal static ArtLibrary CreateArt()
         {
             string picture = $"{DebrisFolder}/Puff.png";
             if (!File.Exists(picture))
