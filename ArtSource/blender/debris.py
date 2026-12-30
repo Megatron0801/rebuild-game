@@ -37,7 +37,7 @@ class Builder:
             self.parts[key] = Part(material, self.materials[material], bpy.context.scene.collection)
         return self.parts[key]
 
-    def finish(self, name):
+    def finish(self, name, standing=False):
         objects = []
         for (_, chamfer), part in self.parts.items():
             obj = part.build()
@@ -52,6 +52,8 @@ class Builder:
         obj = join(objects, name)
         corners = [v.co for v in obj.data.vertices]
         middle = [(min(c[a] for c in corners) + max(c[a] for c in corners)) / 2 for a in range(3)]
+        if standing:
+            middle = [0.0, 0.0, 0.0]
         for v in obj.data.vertices:
             for a in range(3):
                 v.co[a] -= middle[a]
@@ -204,7 +206,7 @@ def Concrete_Slab(b):
     outline = kit.blob(0, 0, 0.72, 0.52, 9, 0.2)
     b("concrete", 0.025).prism(outline, 0.22, matrix(rot=(90, 0, 0)))
     for k, y in enumerate((-0.25, 0.02, 0.27)):
-        b("rust").tube(0.024, 0.024, 0.42 + 0.08 * k, (0.5, y, 0.02), (0, 90 - 12 * k, RNG.uniform(-14, 14)), sides=6)
+        b("iron").tube(0.024, 0.024, 0.42 + 0.08 * k, (0.5, y, 0.02), (0, 90 - 12 * k, RNG.uniform(-14, 14)), sides=6)
 
 
 @piece
@@ -212,7 +214,7 @@ def Concrete_Chunk(b):
     b("concrete", 0.03).prism(kit.blob(0, 0, 0.44, 0.36, 7, 0.2), 0.42, matrix(rot=(90, 0, 0)))
     b("concrete", 0.02).prism(kit.blob(0, 0, 0.26, 0.2, 6, 0.2), 0.2, matrix((0.05, 0.02, 0.27), (80, 8, 30)))
     for y in (-0.08, 0.1):
-        b("rust").tube(0.022, 0.022, 0.34, (0.32, y, 0.03), (0, 78, y * 160), sides=6)
+        b("iron").tube(0.022, 0.022, 0.34, (0.32, y, 0.03), (0, 78, y * 160), sides=6)
 
 
 @piece
@@ -293,11 +295,11 @@ def Glass_Jars(b):
 def materials():
     return {
         "wood": surface("Wood", 0xA8784A, 0x7F5836, 0.8, scale=3, bump=0.5, grime=0.35, wear=0xDDB98A, wear_amount=0.85, variation=0.22),
-        "paint": surface("OldPaint", 0x4F8A83, 0x3C6E6C, 0.7, scale=2.5, bump=0.3, grime=0.35, wear=0xB08A62, wear_amount=1.0, variation=0.12),
-        "iron": surface("Iron", 0x565F66, 0x3E464C, 0.55, scale=6, bump=0.2, grime=0.25, wear=0x9BA5AB, wear_amount=0.7, variation=0.08),
-        "copper": surface("Copper", 0xB9734A, 0x5E9484, 0.5, scale=3.5, bump=0.2, grime=0.3, wear=0xE8AE84, wear_amount=0.8, variation=0.08),
-        "rust": surface("Rust", 0x9A5636, 0x6E4330, 0.85, scale=5, bump=0.5, grime=0.3, wear=0xA8A29A, wear_amount=0.8, variation=0.12),
-        "sheet": surface("RoofSheet", 0x8FA0A6, 0x9C6B4C, 0.6, scale=2.2, bump=0.2, grime=0.3, wear=0xC4CED0, wear_amount=0.7, variation=0.06),
+        "paint": surface("OldPaint", 0xC98A4B, 0xA66B38, 0.7, scale=2.5, bump=0.3, grime=0.35, wear=0xB08A62, wear_amount=1.0, variation=0.12),
+        "iron": surface("Iron", 0x55687A, 0x3F5060, 0.55, scale=6, bump=0.2, grime=0.25, wear=0x9BA5AB, wear_amount=0.7, variation=0.08),
+        "copper": surface("PipeSteel", 0x7F97AE, 0x64809A, 0.45, scale=3.5, bump=0.2, grime=0.3, wear=0xC4D4E2, wear_amount=0.8, variation=0.08),
+        "rust": surface("Girder", 0x6C87A2, 0x55708B, 0.7, scale=5, bump=0.4, grime=0.35, wear=0xA8623C, wear_amount=0.8, variation=0.12),
+        "sheet": surface("RoofSheet", 0x8FA6BA, 0x7C94AA, 0.6, scale=2.2, bump=0.2, grime=0.3, wear=0xC4CED0, wear_amount=0.7, variation=0.06),
         "drum": surface("Drum", 0x3F7FA0, 0x33698A, 0.55, scale=2.5, bump=0.2, grime=0.4, wear=0xA8623C, wear_amount=1.0, variation=0.06),
         "concrete": surface("Concrete", 0xB9B4A9, 0x98938A, 0.92, scale=3, bump=0.7, grime=0.35, wear=0xDDD8CC, wear_amount=0.7, variation=0.12),
         "stone": surface("Stone", 0xCDC1A8, 0xAFA38D, 0.85, scale=2.4, bump=0.5, grime=0.3, wear=0xEBE2CE, wear_amount=0.7, variation=0.08),
@@ -321,7 +323,7 @@ def bake(obj, name, folder, size, colour_pass, samples):
     export_unity.bake(obj, name, folder, size, colour_pass)
 
 
-def produce(label, makers, build_materials, assemblies=()):
+def produce(label, makers, build_materials, assemblies=(), standing=False, view=11.5):
     """Builds, unwraps, bakes and exports a set. An assembly is a name prefix whose pieces keep
     their places under one parent, for things with moving parts."""
     folder = os.path.abspath(sys.argv[1])
@@ -335,7 +337,7 @@ def produce(label, makers, build_materials, assemblies=()):
     for k, make in enumerate(makers):
         builder = Builder(mats)
         make(builder)
-        obj = builder.finish(make.__name__)
+        obj = builder.finish(make.__name__, standing)
         obj.location = place(k, len(makers))
         middles[make.__name__] = Vector(obj["middle"])
         triangles = sum(len(p.vertices) - 2 for p in obj.data.polygons)
@@ -399,14 +401,14 @@ def produce(label, makers, build_materials, assemblies=()):
 
     ground = bpy.data.materials.new("Ground")
     ground.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = kit.rgb(0xCBBFA6)
-    bpy.ops.mesh.primitive_plane_add(size=60)
+    bpy.ops.mesh.primitive_plane_add(size=60 if not standing else 400, location=(0, 0, -0.6 if standing else 0))
     bpy.context.object.data.materials.append(ground)
     shown = [o for o in pieces if not o.parent] + parents
     for k, obj in enumerate(shown):
-        spot = Vector(place(k, len(shown))) * 0.72
-        obj.location = (spot.x, spot.y, obj.dimensions.z / 2 if obj.type == "MESH" else 0)
-        obj.rotation_euler.z = math.radians(-20 if obj.type == "MESH" else 10)
-    kit.stage("warm", target=(0, 0, 0), ortho=11.5, size=(1500, 1000), samples=16)
+        spot = Vector(place(k, len(shown))) * (1 if standing else 0.72)
+        obj.location = (spot.x, spot.y, obj.dimensions.z / 2 if obj.type == "MESH" and not standing else 0)
+        obj.rotation_euler.z = math.radians(0 if standing else -20 if obj.type == "MESH" else 10)
+    kit.stage("warm", target=(0, 0, 0), ortho=view, size=(1500, 1000), samples=16)
     kit.render(os.path.join(folder, f"{label}_Sheet.png"))
 
 

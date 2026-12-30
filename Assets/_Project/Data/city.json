@@ -1,0 +1,113 @@
+{
+  "places": [
+    {
+      "id": "bakery",
+      "x": -8,
+      "z": -14,
+      "work": "Clearing",
+      "opensAfter": []
+    },
+    {
+      "id": "repair_shop",
+      "x": 8,
+      "z": -14,
+      "work": "Clearing",
+      "opensAfter": [
+        "bakery"
+      ]
+    },
+    {
+      "id": "water_tower",
+      "x": -24,
+      "z": 2,
+      "work": "Water",
+      "opensAfter": [
+        "bakery"
+      ]
+    },
+    {
+      "id": "corner_house",
+      "x": -24,
+      "z": -14,
+      "work": "Clearing",
+      "opensAfter": [
+        "bakery"
+      ]
+    },
+    {
+      "id": "power_station",
+      "x": 24,
+      "z": 2,
+      "work": "Power",
+      "opensAfter": [
+        "repair_shop"
+      ]
+    },
+    {
+      "id": "apartments",
+      "x": 24,
+      "z": -14,
+      "work": "Demolition",
+      "opensAfter": [
+        "repair_shop"
+      ]
+    },
+    {
+      "id": "clinic",
+      "x": -8,
+      "z": 2,
+      "work": "Water",
+      "opensAfter": [
+        "water_tower"
+      ]
+    },
+    {
+      "id": "town_hall",
+      "x": 8,
+      "z": 2,
+      "work": "Power",
+      "opensAfter": [
+        "power_station"
+      ]
+    },
+    {
+      "id": "market",
+      "x": -24,
+      "z": 18,
+      "work": "Clearing",
+      "opensAfter": [
+        "water_tower",
+        "corner_house"
+      ]
+    },
+    {
+      "id": "school",
+      "x": -8,
+      "z": 18,
+      "work": "Water",
+      "opensAfter": [
+        "clinic"
+      ]
+    },
+    {
+      "id": "theatre",
+      "x": 8,
+      "z": 18,
+      "work": "Demolition",
+      "opensAfter": [
+        "town_hall",
+        "apartments"
+      ]
+    },
+    {
+      "id": "homes",
+      "x": 24,
+      "z": 18,
+      "work": "Power",
+      "opensAfter": [
+        "apartments",
+        "power_station"
+      ]
+    }
+  ]
+}
