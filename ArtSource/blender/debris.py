@@ -11,6 +11,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402
+import bmesh  # noqa: E402  (needs bpy first)
+from mathutils import Vector  # noqa: E402
 import kit  # noqa: E402
 from kit import RNG, Part, matrix, surface  # noqa: E402
 
@@ -41,7 +43,7 @@ class Builder:
             obj = part.build()
             if chamfer:
                 mod = obj.modifiers.new("Chamfer", "BEVEL")
-                mod.width, mod.segments, mod.limit_method, mod.angle_limit = chamfer, 1, "ANGLE", math.radians(40)
+                mod.width, mod.segments, mod.limit_method, mod.angle_limit = chamfer, 3 if chamfer >= 0.05 else 1, "ANGLE", math.radians(40)
                 bpy.ops.object.select_all(action="DESELECT")
                 obj.select_set(True)
                 bpy.context.view_layer.objects.active = obj
@@ -53,6 +55,7 @@ class Builder:
         for v in obj.data.vertices:
             for a in range(3):
                 v.co[a] -= middle[a]
+        obj["middle"] = middle
         return obj
 
 
@@ -306,8 +309,8 @@ def materials():
     }
 
 
-def place(k):
-    rows = math.ceil(len(PIECES) / COLUMNS)
+def place(k, count):
+    rows = math.ceil(count / COLUMNS)
     return ((k % COLUMNS - (COLUMNS - 1) / 2) * SPACING, ((rows - 1) / 2 - k // COLUMNS) * SPACING, 0)
 
 
@@ -318,19 +321,23 @@ def bake(obj, name, folder, size, colour_pass, samples):
     export_unity.bake(obj, name, folder, size, colour_pass)
 
 
-def main():
+def produce(label, makers, build_materials, assemblies=()):
+    """Builds, unwraps, bakes and exports a set. An assembly is a name prefix whose pieces keep
+    their places under one parent, for things with moving parts."""
     folder = os.path.abspath(sys.argv[1])
     size = int(sys.argv[2]) if len(sys.argv) > 2 else 1024
     samples = int(sys.argv[3]) if len(sys.argv) > 3 else 6
+    middles = {}
     os.makedirs(folder, exist_ok=True)
     kit.reset()
     bpy.context.scene.render.engine = "CYCLES"
-    mats, objects = materials(), []
-    for k, make in enumerate(PIECES):
+    mats, objects = build_materials(), []
+    for k, make in enumerate(makers):
         builder = Builder(mats)
         make(builder)
         obj = builder.finish(make.__name__)
-        obj.location = place(k)
+        obj.location = place(k, len(makers))
+        middles[make.__name__] = Vector(obj["middle"])
         triangles = sum(len(p.vertices) - 2 for p in obj.data.polygons)
         print(f"{obj.name}: {triangles} triangles, {tuple(round(d, 2) for d in obj.dimensions)}", flush=True)
         obj.data.attributes.new("piece", "INT", "FACE").data.foreach_set("value", [k] * len(obj.data.polygons))
@@ -344,31 +351,29 @@ def main():
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.002)
     bpy.ops.object.mode_set(mode="OBJECT")
-    bake(sheet, "Debris_Color", folder, size, True, samples)
-    bake(sheet, "Debris_Normal", folder, size, False, samples)
+    bake(sheet, f"{label}_Color", folder, size, True, samples)
+    bake(sheet, f"{label}_Normal", folder, size, False, samples)
 
     # One plain material with the baked textures, then back to separate pieces.
-    plain = bpy.data.materials.new("Debris")
+    plain = bpy.data.materials.new(label)
     nodes, links = plain.node_tree.nodes, plain.node_tree.links
     bsdf = nodes["Principled BSDF"]
     bsdf.inputs["Roughness"].default_value = 0.75
     colour, normal, relief = nodes.new("ShaderNodeTexImage"), nodes.new("ShaderNodeTexImage"), nodes.new("ShaderNodeNormalMap")
-    colour.image, normal.image = bpy.data.images["Debris_Color"], bpy.data.images["Debris_Normal"]
+    colour.image, normal.image = bpy.data.images[f"{label}_Color"], bpy.data.images[f"{label}_Normal"]
     links.new(colour.outputs[0], bsdf.inputs["Base Color"])
     links.new(normal.outputs[0], relief.inputs["Color"])
     links.new(relief.outputs[0], bsdf.inputs["Normal"])
     sheet.data.materials.clear()
     sheet.data.materials.append(plain)
     sheet.data.polygons.foreach_set("material_index", [0] * len(sheet.data.polygons))
-    import bmesh
-    from mathutils import Vector
     pieces = []
-    for k, make in enumerate(PIECES):
+    for k, make in enumerate(makers):
         bm = bmesh.new()
         bm.from_mesh(sheet.data)
         layer = bm.faces.layers.int["piece"]
         bmesh.ops.delete(bm, geom=[f for f in bm.faces if f[layer] != k], context="FACES")
-        bmesh.ops.translate(bm, vec=-Vector(place(k)), verts=bm.verts)
+        bmesh.ops.translate(bm, vec=-Vector(place(k, len(makers))), verts=bm.verts)
         mesh = bpy.data.meshes.new(make.__name__)
         bm.to_mesh(mesh)
         bm.free()
@@ -377,24 +382,33 @@ def main():
         bpy.context.scene.collection.objects.link(obj)
         pieces.append(obj)
     bpy.data.objects.remove(sheet)
+    parents = []
+    for prefix in assemblies:
+        parent = bpy.data.objects.new(prefix, None)
+        bpy.context.scene.collection.objects.link(parent)
+        parents.append(parent)
+        for obj in pieces:
+            if obj.name.startswith(prefix + "_"):
+                obj.parent, obj.location = parent, middles[obj.name]
     bpy.ops.object.select_all(action="DESELECT")
-    for obj in pieces:
+    for obj in pieces + parents:
         obj.select_set(True)
-    bpy.ops.export_scene.fbx(filepath=os.path.join(folder, "Debris.fbx"), use_selection=True, apply_scale_options="FBX_SCALE_ALL",
+    bpy.ops.export_scene.fbx(filepath=os.path.join(folder, f"{label}.fbx"), use_selection=True, apply_scale_options="FBX_SCALE_ALL",
                              axis_forward="-Z", axis_up="Y", bake_space_transform=True, mesh_smooth_type="FACE", add_leaf_bones=False,
                              bake_anim=False, use_tspace=True)
 
     ground = bpy.data.materials.new("Ground")
     ground.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = kit.rgb(0xCBBFA6)
-    bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, -0.55))
+    bpy.ops.mesh.primitive_plane_add(size=60)
     bpy.context.object.data.materials.append(ground)
-    for k, obj in enumerate(pieces):
-        obj.location = Vector(place(k)) * 0.72
-        obj.location.z = -0.55 + obj.dimensions.z / 2
-        obj.rotation_euler.z = math.radians(-20)
+    shown = [o for o in pieces if not o.parent] + parents
+    for k, obj in enumerate(shown):
+        spot = Vector(place(k, len(shown))) * 0.72
+        obj.location = (spot.x, spot.y, obj.dimensions.z / 2 if obj.type == "MESH" else 0)
+        obj.rotation_euler.z = math.radians(-20 if obj.type == "MESH" else 10)
     kit.stage("warm", target=(0, 0, 0), ortho=11.5, size=(1500, 1000), samples=16)
-    kit.render(os.path.join(folder, "Debris_Sheet.png"))
+    kit.render(os.path.join(folder, f"{label}_Sheet.png"))
 
 
 if __name__ == "__main__":
-    main()
+    produce("Debris", PIECES, materials)
