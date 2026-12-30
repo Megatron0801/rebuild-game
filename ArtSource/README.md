@@ -8,6 +8,7 @@ Models are written as Blender Python (Blender 5.3 as the `bpy` module), so every
 - `blender/debris.py`: the 20 carryable debris pieces on one shared texture.
 - `blender/props.py`: sorting containers, material cubes, wheelbarrow and the robot Bolt.
 - `blender/city.py`, `blender/city_preview.py`: the 12 places of the city, streets, river and layout.
+- `blender/machines.py`: truck, crane, demolition blocks and the water and power tiles.
 - `blender/check_fbx.py`: renders an exported FBX with only its baked textures.
 
 The sign needs `REBUILD_FONT` to point at M PLUS Rounded 1c (SIL Open Font License).
