@@ -23,6 +23,19 @@ button.next|Göreve başla|Start mission
 button.collect|Ödülü al|Collect
 button.continue|Devam|Continue
 button.city|Şehre dön|Back to the city
+goal.demolish|Yıkılacak blok: {0}|Blocks to bring down: {0}
+button.left|Soldan vur|From the left
+button.right|Sağdan vur|From the right
+button.retry|Yeniden dene|Try again
+hint.crane|Parmağınla kat seç, sonra vur|Slide to pick a floor, then swing
+hint.empty|Bu katta blok kalmadı|Nothing left on this floor
+hint.cracked|Sağlam blok çatladı: bir vuruş daha gerek|The strong block cracked: one more hit
+demolition.done|Güvenle yıkıldı!|Safely down!
+demolition.stars|Vuruş {0} / {1}   (en iyisi {2})|Swings {0} / {1}   (best {2})
+demolition.lost|Bu parça kalmalıydı|That part had to stay
+demolition.lost.text|Kalkan işaretli bloklar şehrin hatırası. Onlara dokunmadan bir yol var.|Blocks with a shield are the town's memory. There is a way that leaves them whole.
+demolition.spent|Vuruş hakkı bitti|No swings left
+demolition.spent.text|Alttaki doğru blok, üstündekileri de indirir. Yeniden denemek ücretsiz.|The right block below brings down those above it. Trying again is free.
 hint.drag|Parçayı aynı işaretli kutuya sürükle|Drag the piece to the bin with the same sign
 hint.pinned|Önce üstündeki parçayı kaldır|Lift the piece on top first
 hint.mixed|Yanlış kutu: malzemenin yarısı kayboldu|Wrong bin: half of the material was lost

@@ -26,7 +26,7 @@ namespace Rebuild.Game
 
         private const float RecycleSecondsPerUnit = 0.3f;
         // Framings: the focus point and the width in metres that must fit the screen.
-        private static readonly Vector3 WorkFocus = new Vector3(1.25f, 1.6f, 1.9f), RecycleFocus = new Vector3(-1.4f, 1.1f, 6.4f), BoltFocus = new Vector3(-2.7f, 0.9f, 6.4f), WideFocus = new Vector3(-0.1f, 3.7f, 0.5f);
+        private static readonly Vector3 WorkFocus = new Vector3(1.25f, 1.6f, 1.9f), RecycleFocus = new Vector3(-1.4f, 1.1f, 6.8f), BoltFocus = new Vector3(-2.7f, 0.9f, 6.4f), WideFocus = new Vector3(-0.1f, 3.7f, 0.5f);
         private const float WorkWidth = 8.9f, RecycleWidth = 8.6f, BoltWidth = 6.4f, WideWidth = 16f;
 
         [SerializeField] private ArtLibrary art = null;
@@ -171,7 +171,8 @@ namespace Rebuild.Game
             yield return new WaitForSeconds(0.6f);
             sound.Fanfare();
             bolt.Celebrate();
-            hud.ShowResult(session, CollectRewards);
+            MissionDefinition work = session.Definition;
+            hud.ShowResult(session.Stars, Texts.Get("result.title"), Texts.Get("result.stars", Mathf.CeilToInt(session.ElapsedSeconds), (int)work.ParSeconds, session.Waste, work.MaxWaste), work.GoldReward, work.ExperienceReward, CollectRewards);
         }
 
         private void CollectRewards()
@@ -250,6 +251,7 @@ namespace Rebuild.Game
             }
             return new Cost(gold, units[0], units[1], units[2], units[3]);
         }
+
         private bool HasScrap() =>
             Enumerable.Range(0, MaterialKinds.Count).Any(i => player.Scrap[(MaterialKind)i] >= Recycler.ScrapPerUnit);
 
@@ -335,6 +337,7 @@ namespace Rebuild.Game
             yield return new WaitForSeconds(1.2f);
             hud.ShowBeforeAfter(before, Photo.Take(View), EnterYard);
         }
+
         // Shared
 
         private void OnSettingsChanged()

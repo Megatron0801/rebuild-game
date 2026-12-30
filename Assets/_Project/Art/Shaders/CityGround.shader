@@ -57,12 +57,10 @@ Shader "Rebuild/City Ground"
             return inside + 0.9 * (Noise(p * 1.1) - 0.5) + 0.25 * (Noise(p * 4) - 0.5);
         }
 
-        // The two grounds mix grain by grain over a hand's breadth. Both use the same grain, so no hole opens.
         float Mask(float3 positionWS)
         {
             float healing = Healing(positionWS.xz);
-            float mixed = healing + 0.45 * (Hash(floor(positionWS.xz * 60)) - 0.5);
-            clip(_After > 0.5 ? mixed : -mixed - 0.00001);
+            clip(_After > 0.5 ? healing : -healing - 0.00001);
             return healing;
         }
         ENDHLSL
@@ -117,6 +115,8 @@ Shader "Rebuild/City Ground"
                 data.shadowMask = 1;
                 SurfaceData surface = (SurfaceData)0;
                 surface.albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).rgb;
+                // Both grounds turn into the same bare earth towards their border, so no hard line shows.
+                surface.albedo = lerp(surface.albedo, half3(0.24, 0.215, 0.165), 0.85 * smoothstep(0.42, 0, abs(healing)));
                 surface.smoothness = 0.12;
                 surface.normalTS = relief;
                 surface.occlusion = 1;

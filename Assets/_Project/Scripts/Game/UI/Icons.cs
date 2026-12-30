@@ -86,6 +86,16 @@ namespace Rebuild.Game
             return Sign(Mathf.Min(body, bow));
         });
 
+        /// <summary>Points to the right.</summary>
+        public static Sprite Arrow => Draw("arrow", p => Sign(Triangle(p, new Vector2(0.75f, 0f), new Vector2(-0.45f, 0.75f), new Vector2(-0.45f, -0.75f))));
+
+        /// <summary>Marks what must not be harmed.</summary>
+        public static Sprite Shield => Draw("shield", p =>
+        {
+            float low = Mathf.Clamp01(-p.y / 0.9f);
+            return Sign(Mathf.Max(Mathf.Abs(p.x) - 0.68f * (1f - low * low), Mathf.Abs(p.y) - 0.86f));
+        });
+
         public static Sprite Check => Draw("check", p => Sign(Mathf.Min(Segment(p, new Vector2(-0.6f, 0f), new Vector2(-0.15f, -0.45f)), Segment(p, new Vector2(-0.15f, -0.45f), new Vector2(0.65f, 0.5f))) - 0.14f));
 
         /// <summary>The sign of a kind of work: shovel, wrecking ball, drop or lightning.</summary>

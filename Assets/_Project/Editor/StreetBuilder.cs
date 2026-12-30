@@ -24,7 +24,10 @@ namespace Rebuild.EditorTools
         private const string DebrisFolder = "Assets/_Project/Art/Debris", PrefabFolder = "Assets/_Project/Prefabs/Debris", PropsFolder = "Assets/_Project/Art/Props", ToolFolder = "Assets/_Project/Prefabs/Props", DataFolder = "Assets/_Project/Data", ShaderFolder = "Assets/_Project/Art/Shaders";
 
         /// <summary>Where the plain street lies that surrounds every plot.</summary>
-        private const float PavementHeight = -0.17f;
+        internal const float PavementHeight = -0.17f;
+
+        /// <summary>The containers stand this far in front, so that no piece hides behind them.</summary>
+        private const float RowZ = 7f;
 
         // Amount of scrap and felt weight (1 light, 4 heavy) of each model.
         private static readonly Dictionary<string, (int amount, float mass)> Weights = new Dictionary<string, (int, float)>
@@ -361,9 +364,9 @@ namespace Rebuild.EditorTools
             {
                 new StreetGame.Job { mission = CreateMission(library, "Mission_BakeryDoor", "gv_bakery_door", "bakery", 400, BakeryPile), building = building, root = building.gameObject }
             };
-            float road = Ground(new Vector3(0f, 0f, 6.35f)), corner = Ground(new Vector3(-5.2f, 0f, 6.4f));
+            float road = Ground(new Vector3(0f, 0f, RowZ)), corner = Ground(new Vector3(-5.2f, 0f, 6.4f));
             var row = new GameObject("Containers").transform;
-            row.SetPositionAndRotation(new Vector3(-0.55f, road, 6.35f), Quaternion.identity);
+            row.SetPositionAndRotation(new Vector3(-0.55f, road, RowZ), Quaternion.identity);
             var spot = new GameObject("BoltSpot").transform;
             spot.SetPositionAndRotation(new Vector3(-5.2f, corner, 6.4f), Quaternion.Euler(0f, -12f, 0f));
             Debug.Log($"STREET road at {road:F2}, corner at {corner:F2}");
@@ -411,7 +414,7 @@ namespace Rebuild.EditorTools
         }
 
         /// <summary>A house from the city's own models, in full size on a plain pavement.</summary>
-        private static RestorableBuilding CreateCityBuilding(string site, Atmosphere atmosphere)
+        internal static RestorableBuilding CreateCityBuilding(string site, Atmosphere atmosphere, bool ruinIsGone = false)
         {
             const string folder = "Assets/_Project/Art/City";
             var building = new GameObject(site).AddComponent<RestorableBuilding>();
@@ -433,7 +436,8 @@ namespace Rebuild.EditorTools
             floor.transform.SetParent(building.transform, false);
             floor.center = new Vector3(0f, PavementHeight - 0.5f, 3f);
             floor.size = new Vector3(30f, 1f, 16f);
-            building.Initialise(ruined, restored, null, atmosphere, floor);
+            building.Initialise(ruined, restored, null, atmosphere, floor, ruinIsGone);
+            ruined.root.SetActive(!ruinIsGone);
             return building;
         }
 
@@ -503,7 +507,7 @@ namespace Rebuild.EditorTools
         }
 
         /// <summary>The sky and the street beyond the plot. Neighbouring houses will stand on this later.</summary>
-        private static void CreateSurroundings(Transform camera)
+        internal static void CreateSurroundings(Transform camera)
         {
             CreateSky(camera);
             Transform street = Quad("Street beyond", "StreetGround");

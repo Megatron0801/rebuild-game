@@ -221,7 +221,7 @@ namespace Rebuild.Game
             if (!finished) yield break;
             yield return new WaitForSeconds(0.6f);
             sound.Fanfare();
-            hud.ShowResult(session, CollectRewards);
+            hud.ShowResult(session.Stars, Texts.Get("result.title"), Texts.Get("result.stars", Mathf.CeilToInt(session.ElapsedSeconds), (int)session.Definition.ParSeconds, session.Waste, session.Definition.MaxWaste), session.Definition.GoldReward, session.Definition.ExperienceReward, CollectRewards);
         }
 
         private void CollectRewards()

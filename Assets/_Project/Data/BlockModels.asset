@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9175aac0e80dc3b43b689339ac3b5e25, type: 3}
+  m_Name: BlockModels
+  m_EditorClassIdentifier: Rebuild.Game::Rebuild.Game.BlockModels
+  material: {fileID: 2100000, guid: 502f4c2b2ca2dc145a570cc2c7414191, type: 2}
+  weak:
+  - {fileID: 7685317780716628945, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
+  - {fileID: -3813825431795178261, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
+  strong: {fileID: 194830368189688046, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
+  cracked: {fileID: -5032579866445333371, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
+  kept: {fileID: 8346462947447794861, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
+  rubble:
+  - {fileID: 5112728211435815790, guid: 86d49ea6130197d46967e0f4c3a2c95e, type: 3}
+  - {fileID: 1391495949227109167, guid: 6ef930fbc73b7484b8974c7d07feabed, type: 3}
+  - {fileID: 5112728211435815790, guid: 86d49ea6130197d46967e0f4c3a2c95e, type: 3}
+  - {fileID: 2119696480942112447, guid: 06c88690b1cbab84089efbd383c0e462, type: 3}
+  - {fileID: 6505098168281145034, guid: 51921f52ac15cc54592d4118bf86e96e, type: 3}

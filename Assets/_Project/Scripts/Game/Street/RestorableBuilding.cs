@@ -30,6 +30,8 @@ namespace Rebuild.Game
         [SerializeField] private Material goldMoving = null;
         [SerializeField] private Atmosphere atmosphere = null;
         [SerializeField] private Collider ground = null;
+        /// <summary>The ruin was taken down before; the new building rises from the bare ground.</summary>
+        [SerializeField] private bool bare = false;
 
         private Material still, finished, falling, rising;
         private Scaffold scaffold;
@@ -39,13 +41,14 @@ namespace Rebuild.Game
         /// <summary>How much of the building stands again, from 0 to 1.</summary>
         public float Restoration { get; private set; }
 
-        public void Initialise(Model before, Model after, Material seam, Atmosphere air, Collider floor)
+        public void Initialise(Model before, Model after, Material seam, Atmosphere air, Collider floor, bool ruinIsGone = false)
         {
             ruined = before;
             restored = after;
             goldMoving = seam;
             atmosphere = air;
             ground = floor;
+            bare = ruinIsGone;
         }
 
         private void Awake()
@@ -67,7 +70,7 @@ namespace Rebuild.Game
         public void Show(float share)
         {
             bool partly = share > 0f && share < 1f;
-            ruined.root.SetActive(share < 1f);
+            ruined.root.SetActive(share < 1f && !bare);
             restored.root.SetActive(share > 0f);
             ruined.body.sharedMaterial = partly ? falling : still;
             restored.body.sharedMaterial = partly ? rising : finished;

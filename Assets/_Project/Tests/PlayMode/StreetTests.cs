@@ -48,7 +48,7 @@ namespace Rebuild.PlayTests
             yield return Until(() => game.Current == StreetGame.Phase.Clearing);
             yield return new WaitForSeconds(1f);
             foreach (SortContainer container in game.Containers) AssertOnScreen(container.Mouth, container.name);
-            foreach (DebrisPiece piece in UnityEngine.Object.FindObjectsByType<DebrisPiece>()) AssertOnScreen(piece.transform.position, piece.name);
+            foreach (DebrisPiece piece in UnityEngine.Object.FindObjectsByType<DebrisPiece>()) AssertInSight(piece);
             AssertOnScreen(game.Bolt.Mouth, "Bolt");
             yield return Capture("1_start");
             yield return Measure("start");
@@ -161,7 +161,7 @@ namespace Rebuild.PlayTests
             yield return Reload(false);
             yield return Until(() => game.Current == StreetGame.Phase.Clearing);
             yield return new WaitForSeconds(0.9f);
-            foreach (DebrisPiece piece in UnityEngine.Object.FindObjectsByType<DebrisPiece>()) AssertOnScreen(piece.transform.position, piece.name);
+            foreach (DebrisPiece piece in UnityEngine.Object.FindObjectsByType<DebrisPiece>()) AssertInSight(piece);
             yield return Capture("place_" + site + "_1");
             yield return SortAll();
             yield return Until(() => Find("Button") != null);
@@ -178,6 +178,16 @@ namespace Rebuild.PlayTests
             yield return Capture("place_" + site + "_2");
         }
 
+        /// <summary>A piece must be in the picture and not behind a container, or it could not be grabbed.</summary>
+        private void AssertInSight(DebrisPiece piece)
+        {
+            AssertOnScreen(piece.transform.position, piece.name);
+            Vector3 middle = piece.GetComponentInChildren<Collider>().bounds.center;
+            Ray ray = game.View.ScreenPointToRay(game.View.WorldToScreenPoint(middle));
+            foreach (SortContainer container in game.Containers)
+                foreach (MeshRenderer part in container.GetComponentsInChildren<MeshRenderer>())
+                    Assert.That(part.bounds.IntersectRay(ray, out float near) && near < Vector3.Distance(ray.origin, middle), Is.False, $"'{piece.name}' hides behind the {container.Kind} container.");
+        }
         private IEnumerator SortAll()
         {
             MissionSession session = game.Session;

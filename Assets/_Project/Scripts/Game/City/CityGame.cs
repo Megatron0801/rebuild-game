@@ -202,14 +202,15 @@ namespace Rebuild.Game
         }
 
         // Going to work
+
         private void Choose(CityPlace place)
         {
             CitySite site = City.Sites.First(s => s.Id == place.Id);
             (Texture2D before, Texture2D after) = Portrait(place);
-            Hud.ShowPlace(site, City, before, after, site.Work == WorkKind.Clearing, () =>
+            Hud.ShowPlace(site, City, before, after, Flow.SceneFor(site.Work) != null, () =>
             {
                 Flow.Site = site.Id;
-                Flow.Go(Flow.Street);
+                Flow.Go(Flow.SceneFor(site.Work));
             });
         }
     }

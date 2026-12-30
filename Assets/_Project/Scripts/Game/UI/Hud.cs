@@ -31,6 +31,9 @@ namespace Rebuild.Game
 
         public bool OverlayOpen => cards.IsOpen;
 
+        /// <summary>The part of the screen that no notch covers, for what a mission adds of its own.</summary>
+        public RectTransform Safe => safe;
+
         public void Initialise(ArtLibrary art)
         {
             Ui.Font = art.font;
@@ -112,19 +115,30 @@ namespace Rebuild.Game
 
         public void HideFinger() => finger.gameObject.SetActive(false);
 
-        public void ShowResult(MissionSession session, Action collected)
+        /// <param name="detail">How the stars came about.</param>
+        public void ShowResult(int stars, string title, string detail, int gold, int experience, Action collected)
         {
             RectTransform card = cards.Open(900, 860);
-            Ui.Label(card, Texts.Get("result.title"), 64, Ui.Ink, new Vector2(0, 300), 820);
+            Ui.Label(card, title, 64, Ui.Ink, new Vector2(0, 300), 820);
             for (int i = 0; i < 3; i++)
             {
-                Image star = Ui.Picture(card, "Star", Icons.Star, i < session.Stars ? Ui.Gold : Props.Hex(0xDDD8CC), i == 1 ? 210 : 170);
+                Image star = Ui.Picture(card, "Star", Icons.Star, i < stars ? Ui.Gold : Props.Hex(0xDDD8CC), i == 1 ? 210 : 170);
                 star.rectTransform.anchoredPosition = new Vector2((i - 1) * 215, i == 1 ? 130 : 105);
                 StartCoroutine(PopLater(star.transform, 0.15f + i * 0.2f));
             }
-            Ui.Label(card, Texts.Get("result.stars", Mathf.CeilToInt(session.ElapsedSeconds), (int)session.Definition.ParSeconds, session.Waste, session.Definition.MaxWaste), 32, Ui.Soft, new Vector2(0, -45), 840);
-            Ui.Label(card, Texts.Get("result.reward", session.Definition.GoldReward, session.Definition.ExperienceReward), 44, Ui.Leaf, new Vector2(0, -135), 840);
+            Ui.Label(card, detail, 32, Ui.Soft, new Vector2(0, -45), 840);
+            Ui.Label(card, Texts.Get("result.reward", gold, experience), 44, Ui.Leaf, new Vector2(0, -135), 840);
             cards.Button(card, "Button", Texts.Get("button.collect"), -310, Ui.Leaf, collected);
+        }
+
+        /// <summary>It did not work out. Trying again is free, and the first thing on offer.</summary>
+        public void ShowRetry(string title, string text, Action again)
+        {
+            RectTransform card = cards.Open(900, 800);
+            Ui.Label(card, title, Ui.Title, Ui.Ink, new Vector2(0, 280), 800);
+            Ui.Label(card, text, Ui.Body, Ui.Soft, new Vector2(0, 110), 780, TextAnchor.MiddleCenter, 3);
+            cards.Button(card, "Retry", Texts.Get("button.retry"), -110, Ui.Leaf, again, 620);
+            cards.Button(card, "Leave", Texts.Get("button.city"), -265, Ui.Wood, Leave, 620);
         }
 
         /// <summary>Says which parts stand, which material is missing, and how to get it.</summary>

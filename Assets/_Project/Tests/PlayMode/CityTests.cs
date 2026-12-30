@@ -58,6 +58,7 @@ namespace Rebuild.PlayTests
             foreach (string file in Directory.GetFiles("Assets/_Project/Scripts/Game", "*.cs", SearchOption.AllDirectories))
                 foreach (Match used in Regex.Matches(File.ReadAllText(file), "Texts\\.Get\\(\"([^\"]+)\"[,)]"))
                     Assert.That(keys, Does.Contain(used.Groups[1].Value), Path.GetFileName(file));
+            foreach (string reason in new[] { "demolition.lost", "demolition.spent" }) Assert.That(keys, Does.Contain(reason).And.Contain(reason + ".text"));
             foreach (CitySite site in Progress.Current.City.Sites)
                 foreach (string key in new[] { "place." + site.Id, $"place.{site.Id}.story", "work." + site.Work })
                     Assert.That(keys, Does.Contain(key));
