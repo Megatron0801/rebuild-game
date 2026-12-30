@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7536d92ad6ad294429a8ca3db278e07c, type: 3}
+  m_Name: Cast
+  m_EditorClassIdentifier: Rebuild.Game::Rebuild.Game.Cast
+  members:
+  - name: Marta
+    figure: {fileID: 617065244712687357, guid: 62ad6fd142bac6d4894a01a759faa7a9, type: 3}
+    portrait: {fileID: 2800000, guid: 893ea64cfcf886e45b08ea5ecb8f7bf6, type: 3}
+  - name: Theo
+    figure: {fileID: 526129957879429640, guid: 88853e222069fb9488b8ad48425def71, type: 3}
+    portrait: {fileID: 2800000, guid: 3abc653ded9d7754a865f6c8424be8e7, type: 3}
+  - name: Rosa
+    figure: {fileID: 4050570612560308629, guid: c42a01cb0a7eef349af283662cae2cc9, type: 3}
+    portrait: {fileID: 2800000, guid: 9fe98525977fbef40bb2661d5aacc051, type: 3}
+  - name: Emil
+    figure: {fileID: 4256478525977863700, guid: 32d822475e7a14744b38c903358b46f5, type: 3}
+    portrait: {fileID: 2800000, guid: 172f55be8f949744a9338094b4e79213, type: 3}
+  - name: Nadia
+    figure: {fileID: 1584447980338699270, guid: 7cadb7462216b6b4fa23825ea7586ab0, type: 3}
+    portrait: {fileID: 2800000, guid: 4df64a607a59e7047baf484f75b40623, type: 3}

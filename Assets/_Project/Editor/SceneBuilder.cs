@@ -8,10 +8,13 @@ namespace Rebuild.EditorTools
         [MenuItem("RE:BUILD/Build all scenes")]
         public static void Build()
         {
+            CastBuilder.Build();
             StreetBuilder.Build();
             DemolitionBuilder.Build();
             NetworkBuilder.Build();
             CityBuilder.Build();
+            OpeningBuilder.Build();
+            MenuBuilder.Build();
         }
     }
 }

@@ -19,6 +19,26 @@ button.supply|Eksikleri topla|Gather the rest
 button.replay|Yeniden oyna|Play again
 button.recycle|Geri dönüştür|Recycle
 button.repair|Onar|Repair
+button.skip|Geç|Skip
+button.menu|Ana menü|Main menu
+menu.line|Bir şehri yeniden yaşat|Bring a city back to life
+menu.new|Yeni oyun|New game
+menu.new.text|Kayıtlı bir oyunun var. Yeni oyun baştan başlar ve onun yerini alır.|You have a saved game. A new game starts over and takes its place.
+menu.keep|Vazgeç|Keep my game
+menu.replace|Baştan başla|Start over
+menu.credits|Hakkında|Credits
+menu.credits.text|RE:BUILD\nKüçük bir ekibin, yıkılmış bir şehre yeniden hayat verme hikâyesi.\n\nModeller, müzik ve sesler bu oyun için yapıldı.\nYazı tipi: Inter (SIL Open Font License)|RE:BUILD\nThe story of a small team that brings a broken city back to life.\n\nModels, music and sounds were made for this game.\nTypeface: Inter (SIL Open Font License)
+menu.version|Sürüm {0}|Version {0}
+opening.1|Yeşil Vadi. Bir zamanlar her penceresinde ışık vardı.|Green Valley. Once there was a light in every window.
+opening.2|Sonra herkes gitti ve şehir sustu.|Then everyone left, and the city fell silent.
+opening.3|Haritaya göre burada kimse kalmamış.|The map says nobody is left here.
+opening.4|Bak. Burada hâlâ biri var.|Look. Someone's still here.
+opening.5|O zaman oradan başlıyoruz.|Then we start there.
+person.marta|Marta|Marta
+person.theo|Theo|Theo
+person.rosa|Rosa|Rosa
+person.emil|Emil|Emil
+person.nadia|Nadia|Nadia
 button.next|Göreve başla|Start mission
 button.collect|Ödülü al|Collect
 button.continue|Devam|Continue

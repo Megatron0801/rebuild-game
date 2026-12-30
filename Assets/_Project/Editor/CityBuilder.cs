@@ -18,9 +18,9 @@ namespace Rebuild.EditorTools
     public static class CityBuilder
     {
         public const string ScenePath = "Assets/_Project/Scenes/City.unity";
-        private const string CityFolder = "Assets/_Project/Art/City", PlanPath = "Assets/_Project/Resources/CityPlan.asset";
+        private const string CityFolder = "Assets/_Project/Art/City", PlanPath = "Assets/_Project/Resources/CityPlan.asset", LayoutPath = "Assets/_Project/Data/city.json";
         /// <summary>The city stands at a quarter of its size, so that the street's camera, light and shadows fit it.</summary>
-        private const float Scale = 0.25f;
+        internal const float Scale = 0.25f;
         private static readonly string[] States = { "Ruined", "Restored" }, Grounds = { "CityGround", "CityOutskirts" };
 
         [Serializable]
@@ -45,13 +45,13 @@ namespace Rebuild.EditorTools
             foreach (string state in States) StreetBuilder.ImportSet(CityFolder, "City_" + state, 2048);
             foreach (string set in Grounds)
                 foreach (string state in States) StreetBuilder.ImportSet(CityFolder, $"{set}_{state}", 2048);
-            Layout layout = JsonUtility.FromJson<Layout>(File.ReadAllText("Assets/_Project/Data/city.json"));
+            Layout layout = JsonUtility.FromJson<Layout>(File.ReadAllText(LayoutPath));
             var plan = ProjectSetup.LoadOrCreate(PlanPath, ScriptableObject.CreateInstance<CityPlan>);
             plan.places = layout.places.Select(p => new CityPlan.Place { id = p.id, work = (WorkKind)Enum.Parse(typeof(WorkKind), p.work), opensAfter = p.opensAfter }).ToArray();
             _ = new City(plan.Sites()); // Fails here when a place could never open.
             EditorUtility.SetDirty(plan);
             AssetDatabase.SaveAssets();
-            CreateScene(layout);
+            CreateScene();
             AssetDatabase.SaveAssets();
             Debug.Log("CITY scene built.");
         }
@@ -66,7 +66,7 @@ namespace Rebuild.EditorTools
             EditorApplication.ExecuteMenuItem("Window/General/Game");
         }
 
-        private static void CreateScene(Layout layout)
+        private static void CreateScene()
         {
             int renderer = LookDevBuilder.ConfigureRenderer();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -77,9 +77,33 @@ namespace Rebuild.EditorTools
             reach.ApplyModifiedPropertiesWithoutUndo();
             StreetBuilder.CreateSky(camera.transform);
 
+            List<CityPlace> places = CreateCity(out CityGround ground);
+            var game = new GameObject("Game").AddComponent<CityGame>();
+            var fields = new SerializedObject(game);
+            fields.FindProperty("art").objectReferenceValue = StreetBuilder.CreateArt();
+            fields.FindProperty("cityCamera").objectReferenceValue = camera;
+            fields.FindProperty("atmosphere").objectReferenceValue = atmosphere;
+            fields.FindProperty("ground").objectReferenceValue = ground;
+            fields.FindProperty("cast").objectReferenceValue = CastBuilder.Load();
+            SerializedProperty list = fields.FindProperty("places");
+            list.arraySize = places.Count;
+            for (int i = 0; i < places.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = places[i];
+            fields.ApplyModifiedPropertiesWithoutUndo();
+
+            atmosphere.Blend(0f);
+            camera.Place(places[0].transform.position, 9f);
+            Transform bakery = places.First(p => p.Id == "bakery").transform, shop = places.First(p => p.Id == "repair_shop").transform;
+            if (camera.View.WorldToViewportPoint(bakery.position).x > camera.View.WorldToViewportPoint(shop.position).x) throw new BuildFailedException("The city is mirrored: the bakery belongs left of the repair shop.");
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            StreetBuilder.Include(ScenePath);
+        }
+
+        /// <summary>The ground and all places, ruined, with everything needed to restore them.</summary>
+        internal static List<CityPlace> CreateCity(out CityGround ground)
+        {
             var root = new GameObject("City").transform;
             root.localScale = Vector3.one * Scale;
-            var ground = new GameObject("Ground").AddComponent<CityGround>();
+            ground = new GameObject("Ground").AddComponent<CityGround>();
             ground.transform.SetParent(root, false);
             Dictionary<string, MeshFilter>[] models = States.Select(s => StreetBuilder.Load<GameObject>($"{CityFolder}/City_{s}.fbx").GetComponentsInChildren<MeshFilter>().ToDictionary(m => m.sharedMesh.name)).ToArray();
             var still = new Material[States.Length];
@@ -92,7 +116,7 @@ namespace Rebuild.EditorTools
             }
 
             var places = new List<CityPlace>();
-            foreach (Layout.Place spot in layout.places)
+            foreach (Layout.Place spot in JsonUtility.FromJson<Layout>(File.ReadAllText(LayoutPath)).places)
             {
                 var place = new GameObject(spot.id).AddComponent<CityPlace>();
                 place.transform.SetParent(root, false);
@@ -122,24 +146,7 @@ namespace Rebuild.EditorTools
                 place.Show(false);
                 places.Add(place);
             }
-
-            var game = new GameObject("Game").AddComponent<CityGame>();
-            var fields = new SerializedObject(game);
-            fields.FindProperty("art").objectReferenceValue = StreetBuilder.CreateArt();
-            fields.FindProperty("cityCamera").objectReferenceValue = camera;
-            fields.FindProperty("atmosphere").objectReferenceValue = atmosphere;
-            fields.FindProperty("ground").objectReferenceValue = ground;
-            SerializedProperty list = fields.FindProperty("places");
-            list.arraySize = places.Count;
-            for (int i = 0; i < places.Count; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = places[i];
-            fields.ApplyModifiedPropertiesWithoutUndo();
-
-            atmosphere.Blend(0f);
-            camera.Place(places[0].transform.position, 9f);
-            Transform bakery = places.First(p => p.Id == "bakery").transform, shop = places.First(p => p.Id == "repair_shop").transform;
-            if (camera.View.WorldToViewportPoint(bakery.position).x > camera.View.WorldToViewportPoint(shop.position).x) throw new BuildFailedException("The city is mirrored: the bakery belongs left of the repair shop.");
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            StreetBuilder.Include(ScenePath);
+            return places;
         }
 
         private static void CreateGround(Transform parent, string set, string state)

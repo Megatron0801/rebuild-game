@@ -9,7 +9,7 @@ namespace Rebuild.Game
     /// <summary>Lives as long as the game: goes from scene to scene behind a soft fade, and keeps the music playing.</summary>
     public sealed class Flow : MonoBehaviour
     {
-        public const string City = "City", Street = "BakeryStreet", Demolition = "Demolition", Network = "Network";
+        public const string Menu = "Menu", Opening = "Opening", City = "City", Street = "BakeryStreet", Demolition = "Demolition", Network = "Network";
         private const float FadeSeconds = 0.35f;
 
         private static Flow instance;

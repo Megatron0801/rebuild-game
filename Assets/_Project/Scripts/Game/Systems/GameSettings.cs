@@ -47,7 +47,7 @@ namespace Rebuild.Game
                 camera.GetUniversalAdditionalCameraData().renderPostProcessing = Graphics > 0;
             }
             foreach (Light light in Object.FindObjectsByType<Light>())
-                light.shadows = Graphics == 2 ? LightShadows.Soft : LightShadows.Hard;
+                if (light.type == LightType.Directional) light.shadows = Graphics == 2 ? LightShadows.Soft : LightShadows.Hard;
 #if UNITY_ANDROID && !UNITY_EDITOR
             float scale = Graphics == 0 ? 0.7f : Graphics == 1 ? 0.85f : 1f;
             Screen.SetResolution(Mathf.RoundToInt(Display.main.systemWidth * scale), Mathf.RoundToInt(Display.main.systemHeight * scale), true);

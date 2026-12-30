@@ -14,6 +14,9 @@ namespace Rebuild.Game
 
         public bool IsOpen => overlay != null;
 
+        /// <summary>The way back to the main menu, offered on the settings card where it is set.</summary>
+        public Action Home { get; set; }
+
         /// <param name="tappedOutside">Called for a tap beside the card. Without it, only the card's own buttons close it.</param>
         public RectTransform Open(float width, float height, Action tappedOutside = null)
         {
@@ -85,7 +88,21 @@ namespace Rebuild.Game
             Ui.Choice(card, Next(), Texts.Get("settings.text"), Names("settings.text"), GameSettings.TextSize, v => { GameSettings.TextSize = v; Redraw(); });
             Ui.Switch(card, Next(), Texts.Get("settings.left"), GameSettings.LeftHand, v => { GameSettings.LeftHand = v; Changed(); });
             Ui.Switch(card, Next(), Texts.Get("settings.calm"), GameSettings.ReducedMotion, v => { GameSettings.ReducedMotion = v; Changed(); });
-            Button(card, "Close", Texts.Get("button.continue"), -650f, Ui.Leaf, closed);
+            if (Home == null)
+            {
+                Button(card, "Close", Texts.Get("button.continue"), -650f, Ui.Leaf, closed);
+                return;
+            }
+            Ui.Button(card, "Home", Texts.Get("button.menu"), Vector2.one * 0.5f, new Vector2(-205f, -650f), new Vector2(380f, 124f), Ui.Wood, () =>
+            {
+                Close();
+                Home();
+            });
+            Ui.Button(card, "Close", Texts.Get("button.continue"), Vector2.one * 0.5f, new Vector2(205f, -650f), new Vector2(380f, 124f), Ui.Leaf, () =>
+            {
+                Close();
+                closed?.Invoke();
+            });
         }
 
         /// <summary>The pause card of a mission.</summary>

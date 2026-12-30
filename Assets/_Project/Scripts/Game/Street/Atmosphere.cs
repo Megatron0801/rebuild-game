@@ -16,6 +16,8 @@ namespace Rebuild.Game
             public Color skyTop, haze, lawn, paving, road;
             public float sunIntensity, shadow;
             public Cubemap reflections;
+            /// <summary>How much of the sky's mirror light is missing: 0 by day, near 1 at night.</summary>
+            public float dark;
         }
 
         [SerializeField] private Light sun = null;
@@ -55,6 +57,7 @@ namespace Rebuild.Game
             RenderSettings.ambientEquatorColor = Color.Lerp(ruined.equator, restored.equator, t);
             RenderSettings.ambientGroundColor = Color.Lerp(ruined.ground, restored.ground, t);
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+            RenderSettings.reflectionIntensity = 1f - Mathf.Lerp(ruined.dark, restored.dark, t);
             RenderSettings.customReflectionTexture = t < 0.5f ? ruined.reflections : restored.reflections;
             // The ruined volume always applies; this one covers it.
             restoredVolume.weight = t;

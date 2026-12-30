@@ -21,12 +21,14 @@ namespace Rebuild.Game
         [SerializeField] private Atmosphere atmosphere = null;
         [SerializeField] private CityGround ground = null;
         [SerializeField] private CityPlace[] places = null;
+        [SerializeField] private Cast cast = null;
 
         private Progress progress;
         private Effects effects;
         private Vector3 grabbed;
         private Vector2 pressedAt;
         private bool panning, moved;
+        private CityPeople people;
 
         public PointerInput Input { get; private set; }
         public CityHud Hud { get; private set; }
@@ -49,6 +51,9 @@ namespace Rebuild.Game
             Hud.transform.SetParent(transform, false);
             Hud.Initialise(art, places);
             Hud.Cards.SettingsChanged += () => Hud.Refresh(progress);
+            Hud.Cards.Home = () => Flow.Go(Flow.Menu);
+            people = new GameObject("People").AddComponent<CityPeople>();
+            people.transform.SetParent(transform, false);
             Input = gameObject.AddComponent<PointerInput>();
             Input.Pressed += OnPressed;
             Input.Moved += OnMoved;
@@ -69,6 +74,7 @@ namespace Rebuild.Game
                 places[i].Show(done);
                 ground.Heal(i, places[i].transform.position, done ? Reach(before) : 0f);
             }
+            people.Initialise(cast, places, City, fresh);
             ground.Shine(0f);
             atmosphere.Blend(Mood(before));
             Hud.ShowProgress(before);
@@ -113,6 +119,7 @@ namespace Rebuild.Game
             Flow.Sound.Fanfare();
             Haptics.Strong();
             effects.Confetti(place.Top, 60);
+            people.Celebrate(place, places.FirstOrDefault(p => City.IsOpen(p.Id)));
             if (after >= 1f)
             {
                 cityCamera.FlyTo(new Vector3(0.5f, 0.5f, -1f), FarWidth, 3f);

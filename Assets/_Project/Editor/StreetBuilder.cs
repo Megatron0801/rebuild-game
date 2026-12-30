@@ -466,7 +466,41 @@ namespace Rebuild.EditorTools
             return street;
         }
 
-        internal static Atmosphere CreateAtmosphere()
+        // The light of every hour that the game shows. Ruined has a clearer key and darker shade than the look-development scene.
+        internal static Atmosphere.Look RuinedLook => new Atmosphere.Look
+        {
+            sun = LookDevBuilder.Hex(0xE3E8EE), sunIntensity = 2.5f, shadow = 0.85f, sky = LookDevBuilder.Hex(0x9AA6B2), equator = LookDevBuilder.Hex(0x79828A), ground = LookDevBuilder.Hex(0x4E4E50),
+            skyTop = LookDevBuilder.Hex(0x7F8E9C), haze = LookDevBuilder.Hex(0xB4BCC1), lawn = LookDevBuilder.Hex(0x54543C), paving = LookDevBuilder.Hex(0x545452), road = LookDevBuilder.Hex(0x3A3F47), reflections = Load<Cubemap>($"{LookDevBuilder.LookFolder}/Sky_Ruined.asset")
+        };
+
+        internal static Atmosphere.Look RestoredLook => new Atmosphere.Look
+        {
+            sun = LookDevBuilder.Hex(0xFFE2B8), sunIntensity = 2f, shadow = 0.95f, sky = LookDevBuilder.Hex(0xA9BBC6), equator = LookDevBuilder.Hex(0x9A9C96), ground = LookDevBuilder.Hex(0x7A6B58),
+            skyTop = LookDevBuilder.Hex(0x8DB4CF), haze = LookDevBuilder.Hex(0xD9DED8), lawn = LookDevBuilder.Hex(0x55793A), paving = LookDevBuilder.Hex(0xA79F8E), road = LookDevBuilder.Hex(0x55534F), reflections = Load<Cubemap>($"{LookDevBuilder.LookFolder}/Sky_Restored.asset")
+        };
+
+        internal static Atmosphere.Look NightLook => new Atmosphere.Look
+        {
+            sun = LookDevBuilder.Hex(0x7F9CD6), sunIntensity = 0.55f, shadow = 0.8f, sky = LookDevBuilder.Hex(0x26324C), equator = LookDevBuilder.Hex(0x1C2538), ground = LookDevBuilder.Hex(0x10141E),
+            skyTop = LookDevBuilder.Hex(0x0B1322), haze = LookDevBuilder.Hex(0x1D2A40), lawn = LookDevBuilder.Hex(0x15191C), paving = LookDevBuilder.Hex(0x1B2029), road = LookDevBuilder.Hex(0x12161F), reflections = Load<Cubemap>($"{LookDevBuilder.LookFolder}/Sky_Ruined.asset"), dark = 0.85f
+        };
+
+        internal static Atmosphere.Look DawnLook => new Atmosphere.Look
+        {
+            sun = LookDevBuilder.Hex(0xFFC18A), sunIntensity = 2.1f, shadow = 0.8f, sky = LookDevBuilder.Hex(0x8C94B8), equator = LookDevBuilder.Hex(0x927F88), ground = LookDevBuilder.Hex(0x4C4650),
+            skyTop = LookDevBuilder.Hex(0x7C95BE), haze = LookDevBuilder.Hex(0xF2C3A0), lawn = LookDevBuilder.Hex(0x5A553F), paving = LookDevBuilder.Hex(0x6B5F5C), road = LookDevBuilder.Hex(0x413E4A), reflections = Load<Cubemap>($"{LookDevBuilder.LookFolder}/Sky_Restored.asset"), dark = 0.3f
+        };
+
+        internal static Atmosphere.Look DuskLook => new Atmosphere.Look
+        {
+            sun = LookDevBuilder.Hex(0xFF9E63), sunIntensity = 1.5f, shadow = 0.85f, sky = LookDevBuilder.Hex(0x5C6488), equator = LookDevBuilder.Hex(0x6B5A6E), ground = LookDevBuilder.Hex(0x352F3D),
+            skyTop = LookDevBuilder.Hex(0x3C4A78), haze = LookDevBuilder.Hex(0xE39A74), lawn = LookDevBuilder.Hex(0x3D3A35), paving = LookDevBuilder.Hex(0x4B4348), road = LookDevBuilder.Hex(0x2E2D3A), reflections = Load<Cubemap>($"{LookDevBuilder.LookFolder}/Sky_Ruined.asset"), dark = 0.5f
+        };
+
+        internal static Atmosphere CreateAtmosphere() => CreateAtmosphere(RuinedLook, RestoredLook, "Restored");
+
+        /// <param name="laterPost">The picture grading of the second look; the first one always has the ruined grading.</param>
+        internal static Atmosphere CreateAtmosphere(Atmosphere.Look first, Atmosphere.Look later, string laterPost)
         {
             var root = new GameObject("Atmosphere");
             var sun = new GameObject("Sun", typeof(Light)).GetComponent<Light>();
@@ -491,18 +525,7 @@ namespace Rebuild.EditorTools
             }
             Post("Ruined", 0f);
             var atmosphere = root.AddComponent<Atmosphere>();
-            // Restored is the light of the look-development scene. Ruined has a clearer key and darker shade than there.
-            atmosphere.Initialise(sun, Post("Restored", 1f),
-                new Atmosphere.Look
-                {
-                    sun = LookDevBuilder.Hex(0xE3E8EE), sunIntensity = 2.5f, shadow = 0.85f, sky = LookDevBuilder.Hex(0x9AA6B2), equator = LookDevBuilder.Hex(0x79828A), ground = LookDevBuilder.Hex(0x4E4E50),
-                    skyTop = LookDevBuilder.Hex(0x7F8E9C), haze = LookDevBuilder.Hex(0xB4BCC1), lawn = LookDevBuilder.Hex(0x54543C), paving = LookDevBuilder.Hex(0x545452), road = LookDevBuilder.Hex(0x3A3F47), reflections = Load<Cubemap>($"{LookDevBuilder.LookFolder}/Sky_Ruined.asset")
-                },
-                new Atmosphere.Look
-                {
-                    sun = LookDevBuilder.Hex(0xFFE2B8), sunIntensity = 2f, shadow = 0.95f, sky = LookDevBuilder.Hex(0xA9BBC6), equator = LookDevBuilder.Hex(0x9A9C96), ground = LookDevBuilder.Hex(0x7A6B58),
-                    skyTop = LookDevBuilder.Hex(0x8DB4CF), haze = LookDevBuilder.Hex(0xD9DED8), lawn = LookDevBuilder.Hex(0x55793A), paving = LookDevBuilder.Hex(0xA79F8E), road = LookDevBuilder.Hex(0x55534F), reflections = Load<Cubemap>($"{LookDevBuilder.LookFolder}/Sky_Restored.asset")
-                });
+            atmosphere.Initialise(sun, Post(laterPost, 1f), first, later);
             return atmosphere;
         }
 
@@ -533,6 +556,10 @@ namespace Rebuild.EditorTools
             skin.shadowCastingMode = ShadowCastingMode.Off;
             return quad.transform;
         }
+
+        /// <summary>The ruined bakery as scenery.</summary>
+        internal static GameObject CreateRuinedBakery(Transform parent) => CreateModel("Ruined", parent).root;
+
         private static RestorableBuilding.Model CreateModel(string state, Transform parent)
         {
             var root = (GameObject)PrefabUtility.InstantiatePrefab(Load<GameObject>($"{LookDevBuilder.BakeryFolder}/Bakery_{state}.fbx"), parent);
