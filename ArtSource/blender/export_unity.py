@@ -107,4 +107,5 @@ def main():
                              axis_forward="-Z", axis_up="Y", bake_space_transform=True, mesh_smooth_type="FACE", add_leaf_bones=False, bake_anim=False, use_tspace=True)
 
 
-main()
+if __name__ == "__main__":
+    main()
