@@ -24,3 +24,7 @@
 .env
 # Python
 __pycache__/
+
+# Level maker
+/tools/**/bin/
+/tools/**/obj/

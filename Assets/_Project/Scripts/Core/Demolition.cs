@@ -211,7 +211,7 @@ namespace Rebuild.Core
             for (int x = 0; x < Plan.Width; x++)
                 for (int y = 0; y < Plan.Height; y++)
                     key[y * Plan.Width + x] = (char)('a' + (int)blocks[x, y] * 2 + (cracked[x, y] ? 1 : 0));
-            return new string(key) + SwingsUsed;
+            return new string(key);
         }
     }
 }
