@@ -9,6 +9,9 @@ namespace Rebuild.Game
         /// <summary>How deep the ground runs per metre of picture height, at this angle, with room for what stands on it.</summary>
         private const float DepthPerHeight = 1.9f;
 
+        /// <summary>The view along a street, used wherever a building is shown.</summary>
+        public static readonly Quaternion StreetAngle = Quaternion.Euler(30f, 150f, 0f);
+
         [SerializeField] private Camera view = null;
         /// <summary>Wide pictures need a camera further away, or the ground in front would lie behind it.</summary>
         [SerializeField] private float distance = 20f;
@@ -35,14 +38,16 @@ namespace Rebuild.Game
             view.orthographicSize = size / 2f;
         }
 
-        public Coroutine FlyTo(Vector3 to, float toWidth, float seconds)
+        public Coroutine FlyTo(Vector3 to, float toWidth, float seconds, Quaternion? toAngle = null)
         {
             if (flight != null) StopCoroutine(flight);
             Vector3 from = focus;
             float fromWidth = width;
+            Quaternion fromAngle = transform.rotation;
             flight = StartCoroutine(Motion.Run(seconds, t =>
             {
                 float s = Motion.Smooth(t);
+                if (toAngle.HasValue) transform.rotation = Quaternion.Slerp(fromAngle, toAngle.Value, s);
                 Place(Vector3.Lerp(from, to, s), Mathf.Lerp(fromWidth, toWidth, s));
             }));
             return flight;

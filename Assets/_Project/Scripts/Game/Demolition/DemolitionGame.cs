@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Rebuild.Game
 {
     /// <summary>The flow of a demolition: aim, swing, watch it come down, and see the restored building rise in its place.</summary>
-    public sealed class DemolitionGame : MonoBehaviour
+    public sealed class DemolitionGame : SiteGame
     {
         /// <summary>A place whose ruin must come down first.</summary>
         [Serializable]
@@ -22,92 +22,46 @@ namespace Rebuild.Game
         }
 
         private const float CraneX = 1.4f, Clearance = 0.55f, HeadRoom = 1.1f;
-        private static readonly Vector3 Aim = new Vector3(0f, 2.6f, 1.6f), Whole = new Vector3(0f, 3.7f, 0.5f);
+        private static readonly Vector3 Aim = new Vector3(0f, 2.6f, 1.6f);
         /// <summary>How much wider than the building the picture is: room for the ball on both sides.</summary>
-        private const float Margin = 5.4f, WholeWidth = 16f;
+        private const float Margin = 5.4f;
 
-        [SerializeField] private ArtLibrary art = null;
-        [SerializeField] private StreetCamera streetCamera = null;
         [SerializeField] private Crane crane = null;
         [SerializeField] private BlockModels models = null;
         [SerializeField] private Transform foot = null;
         [SerializeField] private Job[] jobs = null;
 
-        private Progress progress;
         private Job job;
         private DemolitionPlan plan;
         private BlockWall wall;
-        private Hud hud;
         private CraneHud signs;
-        private Effects effects;
-        private Texture2D before;
         private bool fromLeft = true, aiming, taught;
         private int row;
 
         public DemolitionSession Session { get; private set; }
-        public PointerInput Input { get; private set; }
         public BlockWall Wall => wall;
         public Crane Crane => crane;
-        public Camera View => streetCamera.View;
-        public RestorableBuilding Building => job.building;
         public int Row => row;
         /// <summary>True while the player may aim and swing.</summary>
         public bool Aiming => aiming;
 
         private void Awake()
         {
-            progress = Progress.Current;
             job = Array.Find(jobs, j => j.site == Flow.Site);
             if (job.building == null) job = jobs[0];
             foreach (Job other in jobs) other.building.gameObject.SetActive(other.building == job.building);
             plan = DemolitionPlans.All.First(p => p.Id == job.plan);
-            Flow.Sound.ApplySettings();
-            GameSettings.ApplyPicture();
-            effects = Child<Effects>("Effects");
-            effects.Initialise(art);
-            hud = Child<Hud>("Hud");
-            hud.Leave = () => Flow.Go(Flow.City);
-            hud.Initialise(art);
-            hud.ShowPlayer(progress.Player, true);
-            hud.SettingsChanged += Refresh;
+            Prepare(job.site, job.building);
             signs = Child<CraneHud>("Signs");
             signs.Initialise(hud.Safe, View);
             wall = Child<BlockWall>("Wall");
             wall.transform.position = foot.position;
             wall.Initialise(models, effects, Flow.Sound, streetCamera);
-            Input = gameObject.AddComponent<PointerInput>();
             Input.Pressed += AimAt;
             Input.Moved += AimAt;
         }
 
-        private T Child<T>(string name) where T : Component
-        {
-            var child = new GameObject(name);
-            child.transform.SetParent(transform, false);
-            return child.AddComponent<T>();
-        }
-
-        private void Start()
-        {
-            job.building.Show(0f);
-            if (progress.City.IsRestored(job.site))
-            {
-                Rest();
-                return;
-            }
-            Begin();
-            streetCamera.Place(Aim, wall.Width + Margin);
-            before = Photo.Take(View);
-            hud.Toast(Texts.Get("hint.crane"));
-        }
-
-        private void OnDestroy()
-        {
-            if (before != null) Destroy(before);
-        }
-
-        /// <summary>A fresh start. Trying again costs nothing.</summary>
-        private void Begin()
+        protected override void Begin()
         {
             Session = new DemolitionSession(plan);
             wall.Build(Session);
@@ -116,8 +70,10 @@ namespace Rebuild.Game
             fromLeft = true;
             crane.transform.position = new Vector3(Side * CraneX, crane.transform.position.y, crane.transform.position.z);
             crane.Hold(Parked(), Head);
-            Refresh();
+            streetCamera.Place(Aim, wall.Width + Margin);
+            Describe();
             aiming = true;
+            hud.Toast(Texts.Get("hint.crane"));
         }
 
         private List<Vector3> KeepSpots()
@@ -162,15 +118,10 @@ namespace Rebuild.Game
             else signs.MarkRow(null);
         }
 
-        private void Refresh()
+        protected override void Describe()
         {
-            hud.ShowPlayer(progress.Player);
-            if (Session == null)
-            {
-                Rest();
-                return;
-            }
             hud.SetGoal(Texts.Get("goal.demolish", Session.Remaining));
+            if (Session.IsComplete) return;
             signs.ShowSwings(plan.Swings - Session.SwingsUsed, plan.Swings);
             signs.Show(() => Strike(true), () => Strike(false));
         }
@@ -231,51 +182,21 @@ namespace Rebuild.Game
         private IEnumerator Finish()
         {
             yield return new WaitForSeconds(0.4f);
-            Flow.Sound.Fanfare();
-            Haptics.Strong();
             signs.Hide();
-            int stars = Session.Stars(job.best);
-            hud.ShowResult(stars, Texts.Get("demolition.done"), Texts.Get("demolition.stars", Session.SwingsUsed, plan.Swings, job.best), job.gold, job.experience, () =>
-            {
-                Progress.Current.KeepStars(plan.Id, stars);
-                progress.Player.AddGold(job.gold);
-                progress.Player.AddExperience(job.experience);
-                progress.City.Restore(job.site);
-                Flow.JustRestored = job.site;
-                progress.Save();
-                StartCoroutine(Raise());
-            });
+            yield return Win(plan.Id, Session.Stars(job.best), Texts.Get("demolition.done"), Texts.Get("demolition.stars", Session.SwingsUsed, plan.Swings, job.best), job.gold, job.experience);
         }
 
-        // Rebuilding
-
-        private IEnumerator Raise()
+        protected override IEnumerator Clear()
         {
-            Session = null;
-            hud.ShowPlayer(progress.Player);
-            hud.SetGoal(Texts.Get("goal.site.busy", Texts.Get("place." + job.site)));
-            streetCamera.FlyTo(Whole, WholeWidth, 1.4f);
             StartCoroutine(Motion.Run(1.6f, t => crane.transform.position += Vector3.right * (Side * 14f * t * Time.deltaTime)));
             yield return wall.Clear();
             crane.gameObject.SetActive(false);
-            yield return job.building.Restore(1f, effects, Flow.Sound);
-            Flow.Sound.Fanfare();
-            effects.Confetti(new Vector3(-1f, 5f, 4.5f), 90);
-            Haptics.Strong();
-            yield return new WaitForSeconds(1.2f);
-            Texture2D ruin = before;
-            before = null; // The card frees it.
-            hud.ShowBeforeAfter(ruin, Photo.Take(View), Rest);
         }
 
-        private void Rest()
+        protected override void Hide()
         {
             crane.gameObject.SetActive(false);
-            job.building.Show(1f);
-            streetCamera.Place(Whole, WholeWidth);
             signs.Hide();
-            hud.SetGoal(Texts.Get("goal.site.done", Texts.Get("place." + job.site)));
-            hud.SetAction(Texts.Get("button.city"), true, () => Flow.Go(Flow.City));
         }
     }
 }

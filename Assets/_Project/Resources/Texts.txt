@@ -36,6 +36,14 @@ demolition.lost|Bu parça kalmalıydı|That part had to stay
 demolition.lost.text|Kalkan işaretli bloklar şehrin hatırası. Onlara dokunmadan bir yol var.|Blocks with a shield are the town's memory. There is a way that leaves them whole.
 demolition.spent|Vuruş hakkı bitti|No swings left
 demolition.spent.text|Alttaki doğru blok, üstündekileri de indirir. Yeniden denemek ücretsiz.|The right block below brings down those above it. Trying again is free.
+goal.water|Suyu evlere ulaştır   Çevirme: {0}|Bring water to the houses   Turns: {0}
+goal.power|Elektriği evlere ulaştır   Çevirme: {0}|Bring power to the houses   Turns: {0}
+hint.water|Boruya dokun, dönsün. Pompadan her eve bir yol aç|Tap a pipe to turn it. Open a way from the pump to every house
+hint.power|Kabloya dokun, dönsün. Jeneratörü her eve bağla|Tap a cable to turn it. Link the generator to every house
+hint.rusted|Bu parça paslı, dönmüyor ama doğru yerde duruyor|This one is rusted: it cannot turn, but it lies the right way
+network.water|Su yeniden akıyor!|Water is running again!
+network.power|Işıklar yandı!|The lights are on!
+network.stars|{0} çevirme   (en iyisi {1})|{0} turns   (best {1})
 hint.drag|Parçayı aynı işaretli kutuya sürükle|Drag the piece to the bin with the same sign
 hint.pinned|Önce üstündeki parçayı kaldır|Lift the piece on top first
 hint.mixed|Yanlış kutu: malzemenin yarısı kayboldu|Wrong bin: half of the material was lost

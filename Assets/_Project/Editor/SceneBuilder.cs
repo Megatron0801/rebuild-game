@@ -10,6 +10,7 @@ namespace Rebuild.EditorTools
         {
             StreetBuilder.Build();
             DemolitionBuilder.Build();
+            NetworkBuilder.Build();
             CityBuilder.Build();
         }
     }

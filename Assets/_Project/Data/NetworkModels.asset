@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3636a66133d02294d92e7205de08ab67, type: 3}
+  m_Name: NetworkModels
+  m_EditorClassIdentifier: Rebuild.Game::Rebuild.Game.NetworkModels
+  pipes:
+  - {fileID: -1891934978312412045, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
+  - {fileID: 4908777034537452869, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
+  - {fileID: -6119683395000022928, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
+  - {fileID: 6168599833429577365, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
+  - {fileID: -4812277110878975991, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
+  cables:
+  - {fileID: -2685698355346476925, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
+  - {fileID: -7404010259505790244, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
+  - {fileID: 6337305820488548346, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
+  - {fileID: 5067764637479862371, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
+  - {fileID: 1486499999017043295, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
+  pump: {fileID: -3952163353403381584, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
+  generator: {fileID: 4446796920919595873, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
+  house: {fileID: -3485659925466772408, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
+  window: {fileID: -6956673895242864906, guid: 9e8b3293461f2f34191cb1895671d3ff, type: 3}
+  strip: {fileID: 4300000, guid: 94a5d08343fce4c4fb6006eea01ea0a3, type: 2}
+  material: {fileID: 2100000, guid: 502f4c2b2ca2dc145a570cc2c7414191, type: 2}
+  rusted: {fileID: 2100000, guid: d0238666a9688f347ad74e0a651b6f93, type: 2}
+  water: {fileID: 2100000, guid: 73cc851b1054f69408d4061dd175a302, type: 2}
+  power: {fileID: 2100000, guid: 7cb0fc6e29b95f949b8465a67031f2cf, type: 2}
+  dark: {fileID: 2100000, guid: 5ae831fb79c2a2346b4bae361a711bad, type: 2}
+  lit: {fileID: 2100000, guid: dada9e8da77d1754d8c9095630650982, type: 2}
+  board: {fileID: 2100000, guid: a204795f12d6aff44b27d6647ac7ad2d, type: 2}
+  frame: {fileID: 2100000, guid: cf284aa07715b9347aa5393671143223, type: 2}

@@ -9,7 +9,7 @@ namespace Rebuild.Game
     /// <summary>Lives as long as the game: goes from scene to scene behind a soft fade, and keeps the music playing.</summary>
     public sealed class Flow : MonoBehaviour
     {
-        public const string City = "City", Street = "BakeryStreet", Demolition = "Demolition";
+        public const string City = "City", Street = "BakeryStreet", Demolition = "Demolition", Network = "Network";
         private const float FadeSeconds = 0.35f;
 
         private static Flow instance;
@@ -25,8 +25,8 @@ namespace Rebuild.Game
         /// <summary>A place that was finished in a mission and has yet to be celebrated in the city.</summary>
         public static string JustRestored { get; set; }
 
-        /// <summary>The scene where a kind of work is done, or null while there is none yet.</summary>
-        public static string SceneFor(WorkKind work) => work == WorkKind.Clearing ? Street : work == WorkKind.Demolition ? Demolition : null;
+        /// <summary>The scene where a kind of work is done.</summary>
+        public static string SceneFor(WorkKind work) => work == WorkKind.Clearing ? Street : work == WorkKind.Demolition ? Demolition : Network;
 
         public static Sound Sound => Instance.sound;
 
