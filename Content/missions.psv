@@ -6,8 +6,8 @@
 4|recycle|bakery|1.5|Bolt uyanıyor|Bozuk geri dönüşüm robotunu üç parçayla çalıştırır, malzemeyi işler|Az malzemeyle önce hangi türü işleyeceği|Geri dönüşüm. Bolt ekibe katılır
 5|restore|bakery|2.0|İlk ekmek|Çatı, duvar ve vitrini kendi topladığı malzemeyle onarır|Vitrin rengi oyuncunun seçimi|Önce/sonra anı ve altın iz
 6|clear|corner_house|1.5|Kırılacak eşya|Cam kavanozları ve pencereyi kırmadan taşır|Yavaş ve güvenli ya da hızlı ve riskli|Kırılgan malzeme, üç yıldız
-7|haul|repair_shop|2.0|Tek seferde|El arabasını dengeli yükleyip yokuştan indirir|Az sefer mi, güvenli yük mü|El arabası. Tamirhane açılır
-8|clear|repair_shop|2.0|Dar avlu|Dört boş karelik avluda parçalara yer açar|Büyük parçayı nereye geçici koyacağı|Sınırlı alan
+7|haul|repair_shop|2.0|Tek seferde|El arabasını dengeli yükleyip yokuştan indirir|Az sefer mi, güvenli yük mü|El arabası
+8|clear|repair_shop|2.0|Dar avlu|Dört boş karelik avluda parçalara yer açar|Büyük parçayı nereye geçici koyacağı|Sınırlı alan. Tamirhane açılır
 9|nature|park|2.0|İlk fidan|Parkı temizler, toprağı kabartır, üç fidan diker|Hangi ağacın nereye gölge vereceği|Doğa onarımı. Çocuklar döner
 10|project|street|3.0|Sokağın yarısı|İpucu olmadan temizler, ayırır, onarır|Kendi sırasını kendi kurar|İlk defter sayfası, ilk mahalle fotoğrafı
 11|road|street|2.0|Kapanan yol|Devrilen ağacı ve taşları küçük yükleyiciyle iter|İtecek yön: her itiş bir yeri açar, bir yeri kapatır|Yükleyici ve yol açma
