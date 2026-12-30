@@ -1,6 +1,6 @@
 """Puts the exported city together on its ground and renders it: a check of what Unity will receive.
 
-    python city_preview.py FOLDER ruined|restored|half OUTPUT.png [width]
+    python city_preview.py FOLDER ruined|restored|half OUTPUT.png [width] [metres shown]
 """
 import os
 import sys
@@ -34,12 +34,14 @@ def load(label):
 for name in ("Ruined", "Restored"):
     load("City_" + name)
 load("CityGround_" + ("Ruined" if state == "ruined" else "Restored"))
+if os.path.exists(f"{folder}/CityOutskirts_Restored.fbx"):
+    load("CityOutskirts_" + ("Ruined" if state == "ruined" else "Restored"))
 for obj in list(bpy.data.objects):
     place, _, kind = obj.name.rpartition("_")
     if place in LAYOUT:
         obj.location.x, obj.location.y = LAYOUT[place][:2]
         obj.hide_render = (kind == "Restored") != (place in done)
-kit.stage("cold" if state == "ruined" else "warm", target=(0, 1, 2), ortho=78, size=(width, int(width * 0.95)), samples=16)
+kit.stage("cold" if state == "ruined" else "warm", target=(0, 1, 2), ortho=float(sys.argv[5]) if len(sys.argv) > 5 else 78, size=(width, int(width * 0.95)), samples=16)
 bpy.data.objects["Camera"].location *= 4
 bpy.data.objects["Camera"].data.clip_end = 900
 kit.render(out)
