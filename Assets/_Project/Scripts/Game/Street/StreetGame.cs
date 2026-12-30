@@ -17,8 +17,8 @@ namespace Rebuild.Game
         private const string BakeryId = "gv_bakery";
         private const float RecycleSecondsPerUnit = 0.3f;
         // Framings: the focus point and the width in metres that must fit the screen.
-        private static readonly Vector3 WorkFocus = new Vector3(0f, 3.5f, 1.9f), RecycleFocus = new Vector3(-2.3f, 2.5f, 6.2f), WideFocus = new Vector3(-0.1f, 3.3f, 0.5f);
-        private const float WorkWidth = 11.8f, RecycleWidth = 9.8f, WideWidth = 18.4f;
+        private static readonly Vector3 WorkFocus = new Vector3(1.25f, 1.6f, 1.9f), RecycleFocus = new Vector3(-1.4f, 1.1f, 6.4f), BoltFocus = new Vector3(-2.7f, 0.9f, 6.4f), WideFocus = new Vector3(-0.1f, 3.7f, 0.5f);
+        private const float WorkWidth = 8.9f, RecycleWidth = 8.6f, BoltWidth = 6.4f, WideWidth = 16f;
         // Affordable even if every piece went into the wrong bin, so nobody can get stuck.
         private static readonly Cost RepairCost = new Cost(200, wood: 4, metal: 3, glass: 2, concrete: 3);
 
@@ -54,6 +54,7 @@ namespace Rebuild.Game
         public MissionSession Session => session;
         public RestorableBuilding Building => building;
         public Bolt Bolt => bolt;
+        public DragController Drag => drag;
         public IReadOnlyList<SortContainer> Containers => containers;
         public Camera View => streetCamera.View;
         public bool IsRestored => bakery.IsMaxed;
@@ -75,7 +76,7 @@ namespace Rebuild.Game
             effects = Child<Effects>("Effects");
             effects.Initialise(art);
             for (int i = 0; i < MaterialKinds.Count; i++)
-                containers.Add(SortContainer.Create(tools.containers[i], containerRow, (MaterialKind)i, new Vector3((1.5f - i) * 1.95f, 0f, 0f)));
+                containers.Add(SortContainer.Create(tools.containers[i], mission.library.rim, containerRow, (MaterialKind)i, new Vector3((1.5f - i) * 1.95f, 0f, 0f)));
             bolt = Instantiate(tools.bolt, boltSpot);
             bolt.Initialise(tools, effects);
             recycler.UnitProduced += OnUnitProduced;
@@ -86,7 +87,7 @@ namespace Rebuild.Game
             hud.SettingsChanged += OnSettingsChanged;
             Input = gameObject.AddComponent<PointerInput>();
             drag = Child<DragController>("Drag");
-            drag.Initialise(Input, streetCamera, field, containers, sound, new Bounds(new Vector3(0.7f, 1.5f, 5.4f), new Vector3(11.4f, 0.1f, 3.6f)));
+            drag.Initialise(Input, streetCamera, field, containers, sound, wallZ: 3.6f);
             drag.Dropped += (piece, container) => StartCoroutine(Sort(piece, container));
             drag.Pinned += () => hud.Toast(Texts.Get("hint.pinned"));
         }
@@ -114,6 +115,7 @@ namespace Rebuild.Game
             session = new MissionSession(definition);
             taught = bestStars > 0;
             field.Spawn(mission, definition, sound, building.Ground);
+            field.MarkFree(session);
             drag.Begin(session);
             containerRow.gameObject.SetActive(true);
             hud.HideAction();
@@ -128,6 +130,7 @@ namespace Rebuild.Game
             DebrisDefinition debris = piece.Definition;
             SortOutcome outcome = session.Sort(debris.Id, container.Kind);
             field.Remove(piece);
+            field.MarkFree(session);
             taught = true;
             bool finished = session.IsComplete;
             if (finished)
@@ -222,6 +225,8 @@ namespace Rebuild.Game
             if (Current != Phase.Yard) yield break;
             Current = Phase.Busy;
             hud.HideAction();
+            // All bins first, then slowly closer to him while he works.
+            streetCamera.FlyTo(BoltFocus, BoltWidth, 5f);
             for (int i = 0; i < MaterialKinds.Count; i++)
             {
                 var kind = (MaterialKind)i;
@@ -241,16 +246,19 @@ namespace Rebuild.Game
             }
             bolt.Celebrate();
             Save();
-            yield return new WaitForSeconds(1.1f);
+            yield return new WaitForSeconds(1.5f);
             EnterYard();
         }
 
         private void OnUnitProduced(MaterialKind kind)
         {
-            bolt.Produce((int)kind, Props.ColorOf(kind));
+            bolt.Produce((int)kind, Props.ColorOf(kind), () => View.ScreenPointToRay(hud.StockPoint(kind)).GetPoint(8f), () =>
+            {
+                hud.ShowPlayer(player);
+                hud.PulseStock(kind);
+            });
             sound.Impact(kind, 0.35f);
             Haptics.Light();
-            hud.ShowPlayer(player);
         }
 
         private IEnumerator Restore()

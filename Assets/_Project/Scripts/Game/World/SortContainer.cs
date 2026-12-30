@@ -9,6 +9,9 @@ namespace Rebuild.Game
         private const float CatchRadius = 1.05f;
 
         private Transform model;
+        private MeshRenderer skin;
+        private Material[] plain, lit;
+        private Material shine;
         private float glow;
 
         public MaterialKind Kind { get; private set; }
@@ -44,7 +47,7 @@ namespace Rebuild.Game
         }
 
         /// <summary>A container that uses a finished model standing on its base.</summary>
-        public static SortContainer Create(GameObject prefab, Transform parent, MaterialKind kind, Vector3 position)
+        public static SortContainer Create(GameObject prefab, Material rim, Transform parent, MaterialKind kind, Vector3 position)
         {
             var root = new GameObject("Container " + kind);
             root.transform.SetParent(parent, false);
@@ -52,8 +55,17 @@ namespace Rebuild.Game
             var container = root.AddComponent<SortContainer>();
             container.Kind = kind;
             container.model = Instantiate(prefab, root.transform).transform;
+            container.skin = container.model.GetComponentInChildren<MeshRenderer>();
+            container.plain = container.skin.sharedMaterials;
+            container.shine = new Material(rim);
+            container.shine.SetColor("_Colour", Color.Lerp(Props.ColorOf(kind), Color.white, 0.15f) * 0.8f);
+            container.shine.SetFloat("_Power", 1.7f);
+            container.lit = new[] { container.plain[0], container.shine };
             return container;
         }
+
+        /// <summary>The space the model fills at rest.</summary>
+        public Bounds Box => new Bounds(transform.position + Vector3.up * 0.38f, new Vector3(1.49f, 0.77f, 1.22f));
 
         public bool Catches(Vector3 point)
         {
@@ -72,8 +84,14 @@ namespace Rebuild.Game
             }));
         }
 
+        private void OnDestroy()
+        {
+            if (shine != null) Destroy(shine);
+        }
+
         private void LateUpdate()
         {
+            if (skin != null && Hovered != skin.sharedMaterials.Length > 1) skin.sharedMaterials = Hovered ? lit : plain;
             glow = Mathf.MoveTowards(glow, Hovered ? 1f : 0f, Time.deltaTime * 8f);
             model.localPosition = Vector3.up * (glow * 0.12f);
             Hovered = false;

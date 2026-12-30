@@ -126,6 +126,59 @@ namespace Rebuild.PlayTests
             yield return Until(() => game.Building.Restoration > 0f);
         }
 
+        /// <summary>What the player sees decides: the piece hangs under the finger, and the box under both of them lights up and receives it.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator HighlightedContainerReceivesThePiece()
+        {
+            yield return Until(() => game.Current == StreetGame.Phase.Clearing);
+            yield return new WaitForSeconds(0.8f);
+            game.Input.enabled = false;
+            MissionSession session = game.Session;
+            SortContainer received = null;
+            game.Drag.Dropped += (_, container) => received = container;
+            var spots = new Dictionary<string, Vector3>
+            {
+                ["front"] = new Vector3(0f, 0.3f, 0.6f), ["mouth"] = new Vector3(0f, 0.72f, 0f), ["back"] = new Vector3(0f, 0.72f, -0.5f),
+                ["left"] = new Vector3(0.62f, 0.72f, 0f), ["right"] = new Vector3(-0.62f, 0.72f, 0f)
+            };
+            var faults = new List<string>();
+            Vector2 street = game.View.WorldToScreenPoint(new Vector3(-1f, 0f, 9.5f));
+            // A tap on a piece that is seen right behind a container must not throw it in.
+            Vector2 tap = VisiblePoint(Piece(session.Definition.Debris.Last(d => session.CanLift(d.Id)).Id));
+            game.Input.Step(true, tap);
+            yield return new WaitForSeconds(0.2f);
+            game.Input.Step(false, tap);
+            Assert.That(received, Is.Null, "A tap sorted the piece.");
+            yield return new WaitForSeconds(0.45f);
+            int drops = 0;
+            foreach (KeyValuePair<string, Vector3> spot in spots)
+                foreach (SortContainer container in game.Containers)
+                {
+                    DebrisPiece piece = Piece(session.Definition.Debris.Last(d => session.CanLift(d.Id)).Id);
+                    Vector2 start = VisiblePoint(piece), finger = game.View.WorldToScreenPoint(container.transform.position + spot.Value);
+                    for (int i = 0; i <= 8; i++)
+                    {
+                        game.Input.Step(true, Vector2.Lerp(start, finger, i / 8f));
+                        yield return null;
+                    }
+                    yield return new WaitForSeconds(0.4f);
+                    game.Input.Step(true, finger);
+                    string at = $"{container.Kind} {spot.Key}";
+                    float apart = Vector2.Distance(game.View.WorldToScreenPoint(piece.transform.position), finger) / Screen.width;
+                    if (apart > 0.04f) faults.Add($"{at}: the piece hangs {apart * 100f:F0}% of the screen away from the finger");
+                    SortContainer lit = game.Drag.Over;
+                    if (lit != container) faults.Add($"{at}: {(lit == null ? "nothing" : lit.Kind.ToString())} lights up");
+                    received = null;
+                    bool drop = session.RemainingCount > 1 && drops < 9;
+                    if (drop) drops++;
+                    else game.Input.Step(true, street);
+                    game.Input.Step(false, drop ? finger : street);
+                    if (drop && received != lit) faults.Add($"{at}: {(received == null ? "nothing" : received.Kind.ToString())} received it");
+                    yield return new WaitForSeconds(0.45f);
+                }
+            Assert.That(faults, Is.Empty, string.Join("\n", faults));
+        }
+
         [UnityTest, Timeout(60000)]
         public IEnumerator PieceLetGoOnTheStreetReturns()
         {

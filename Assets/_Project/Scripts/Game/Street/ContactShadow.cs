@@ -11,19 +11,31 @@ namespace Rebuild.Game
         private DebrisPiece piece;
         private Vector2 extent;
 
+        private static Sprite blotSprite;
+
+        /// <summary>A round patch that is dark in the middle and soft at the edge.</summary>
+        public static Sprite Blot
+        {
+            get
+            {
+                if (blotSprite != null) return blotSprite;
+                const int size = 64;
+                var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        float distance = new Vector2(x + 0.5f - size / 2f, y + 0.5f - size / 2f).magnitude / (size / 2f);
+                        texture.SetPixel(x, y, new Color(1f, 1f, 1f, Motion.Smooth(Mathf.Clamp01(1f - distance))));
+                    }
+                texture.Apply(false, true);
+                return blotSprite = Sprite.Create(texture, new Rect(0, 0, size, size), Vector2.one * 0.5f, size);
+            }
+        }
+
         private void Awake()
         {
-            const int size = 64;
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++)
-                {
-                    float distance = new Vector2(x + 0.5f - size / 2f, y + 0.5f - size / 2f).magnitude / (size / 2f);
-                    texture.SetPixel(x, y, new Color(1f, 1f, 1f, Motion.Smooth(Mathf.Clamp01(1f - distance))));
-                }
-            texture.Apply(false, true);
             blot = gameObject.AddComponent<SpriteRenderer>();
-            blot.sprite = Sprite.Create(texture, new Rect(0, 0, size, size), Vector2.one * 0.5f, size);
+            blot.sprite = Blot;
             blot.enabled = false;
         }
 

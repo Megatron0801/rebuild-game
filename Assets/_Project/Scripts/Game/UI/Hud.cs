@@ -22,6 +22,7 @@ namespace Rebuild.Game
         private Button action;
         private RectTransform costRow;
         private readonly Text[] stock = new Text[MaterialKinds.Count];
+        private readonly RectTransform[] stockIcons = new RectTransform[MaterialKinds.Count];
         private Action onAction;
         private Coroutine toastRoutine;
         private float shownGold;
@@ -71,6 +72,13 @@ namespace Rebuild.Game
                 stock[i].text = player.Scrap[kind] > 0 ? $"{player.Materials[kind]} <color=#7C8A90><size=26>+{player.Scrap[kind]}</size></color>" : player.Materials[kind].ToString();
             }
         }
+
+        /// <summary>Where a material is counted, in screen pixels.</summary>
+        public Vector2 StockPoint(MaterialKind kind) => stockIcons[(int)kind].position;
+
+        /// <summary>The material's sign jumps when something arrives there.</summary>
+        public void PulseStock(MaterialKind kind) =>
+            StartCoroutine(Motion.Run(0.22f, t => stockIcons[(int)kind].localScale = Vector3.one * (1f + 0.35f * Mathf.Sin(t * Mathf.PI))));
 
         public void SetAction(string label, bool enabled, Action tapped, Cost? cost = null, PlayerState player = null)
         {
@@ -206,6 +214,7 @@ namespace Rebuild.Game
             for (int i = 0; i < MaterialKinds.Count; i++)
             {
                 Image icon = Picture(bar, "Icon", Icons.For((MaterialKind)i), Color.white, 62);
+                stockIcons[i] = icon.rectTransform;
                 Anchor(icon.rectTransform, new Vector2(0, 0), new Vector2(62 + i * 250, 54));
                 stock[i] = Label(bar, "0", 38, Ink, Vector2.zero, 160, TextAnchor.MiddleLeft);
                 Anchor(stock[i].rectTransform, new Vector2(0, 0), new Vector2(186 + i * 250, 54));

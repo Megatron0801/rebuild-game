@@ -10,9 +10,12 @@ namespace Rebuild.Game
     {
         private readonly Dictionary<string, DebrisPiece> pieces = new Dictionary<string, DebrisPiece>();
 
+        private Material rim;
+
         public void Spawn(StreetMission mission, MissionDefinition definition, Sound sound, Collider ground)
         {
             Clear();
+            rim = mission.library.rim;
             foreach (StreetMission.Piece placed in mission.pieces)
             {
                 DebrisLibrary.Entry entry = mission.library.Find(placed.debris);
@@ -22,6 +25,19 @@ namespace Rebuild.Game
                 // A held piece must never catch on the building. The drag area keeps it in front instead.
                 Physics.IgnoreCollision(body.GetComponent<Collider>(), ground);
                 pieces.Add(placed.id, piece);
+                RestingShadow.Create(transform, body.GetComponent<Collider>(), ground);
+            }
+        }
+
+        /// <summary>Gives every piece that can be lifted now its quiet glow.</summary>
+        public void MarkFree(MissionSession session)
+        {
+            foreach (DebrisPiece piece in pieces.Values)
+            {
+                var skin = piece.GetComponent<MeshRenderer>();
+                bool free = session.CanLift(piece.Definition.Id), marked = skin.sharedMaterials.Length > 1;
+                if (free == marked) continue;
+                skin.sharedMaterials = free ? new[] { skin.sharedMaterial, rim } : new[] { skin.sharedMaterial };
             }
         }
 

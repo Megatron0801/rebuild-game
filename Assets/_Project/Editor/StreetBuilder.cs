@@ -21,7 +21,7 @@ namespace Rebuild.EditorTools
     public static class StreetBuilder
     {
         public const string ScenePath = "Assets/_Project/Scenes/BakeryStreet.unity";
-        private const string DebrisFolder = "Assets/_Project/Art/Debris", PrefabFolder = "Assets/_Project/Prefabs/Debris", PropsFolder = "Assets/_Project/Art/Props", ToolFolder = "Assets/_Project/Prefabs/Props", DataFolder = "Assets/_Project/Data";
+        private const string DebrisFolder = "Assets/_Project/Art/Debris", PrefabFolder = "Assets/_Project/Prefabs/Debris", PropsFolder = "Assets/_Project/Art/Props", ToolFolder = "Assets/_Project/Prefabs/Props", DataFolder = "Assets/_Project/Data", ShaderFolder = "Assets/_Project/Art/Shaders";
 
         // Amount of scrap and felt weight (1 light, 4 heavy) of each model.
         private static readonly Dictionary<string, (int amount, float mass)> Weights = new Dictionary<string, (int, float)>
@@ -99,6 +99,13 @@ namespace Rebuild.EditorTools
             if (entries.Count != Weights.Count) throw new BuildFailedException($"Expected {Weights.Count} debris models, found {entries.Count}.");
             var library = ProjectSetup.LoadOrCreate($"{DataFolder}/DebrisLibrary.asset", ScriptableObject.CreateInstance<DebrisLibrary>);
             library.entries = entries.ToArray();
+            // Movable pieces catch a little more, warmer light than the ruin's own rubble.
+            material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeDirectEmission;
+            material.SetTexture("_EmissionMap", material.GetTexture("_BaseMap"));
+            material.SetColor("_EmissionColor", new Color(0.34f, 0.27f, 0.19f));
+            material.EnableKeyword("_EMISSION");
+            Shader rim = Load<Shader>($"{ShaderFolder}/Rim.shader");
+            library.rim = ProjectSetup.LoadOrCreate($"{DebrisFolder}/Rim.mat", () => new Material(rim));
             EditorUtility.SetDirty(library);
         }
 
@@ -266,7 +273,8 @@ namespace Rebuild.EditorTools
             var library = Load<DebrisLibrary>($"{DataFolder}/DebrisLibrary.asset");
             var tools = Load<StreetProps>($"{DataFolder}/StreetProps.asset");
             StreetCamera camera = CreateCamera(renderer);
-            Atmosphere atmosphere = CreateAtmosphere(camera.View);
+            Atmosphere atmosphere = CreateAtmosphere();
+            CreateSurroundings(camera.transform);
 
             var building = new GameObject("Bakery").AddComponent<RestorableBuilding>();
             RestorableBuilding.Model ruined = CreateModel("Ruined", building.transform), restored = CreateModel("Restored", building.transform);
@@ -297,7 +305,7 @@ namespace Rebuild.EditorTools
             fields.ApplyModifiedPropertiesWithoutUndo();
 
             building.Show(false);
-            camera.Place(new Vector3(0f, 3.5f, 1.9f), 11.8f);
+            camera.Place(new Vector3(1.25f, 1.6f, 1.9f), 8.9f);
             EditorSceneManager.SaveScene(scene, ScenePath);
             if (EditorBuildSettings.scenes.All(s => s.path != ScenePath))
                 EditorBuildSettings.scenes = EditorBuildSettings.scenes.Append(new EditorBuildSettingsScene(ScenePath, true)).ToArray();
@@ -328,7 +336,7 @@ namespace Rebuild.EditorTools
             return street;
         }
 
-        private static Atmosphere CreateAtmosphere(Camera camera)
+        private static Atmosphere CreateAtmosphere()
         {
             var root = new GameObject("Atmosphere");
             var sun = new GameObject("Sun", typeof(Light)).GetComponent<Light>();
@@ -352,21 +360,42 @@ namespace Rebuild.EditorTools
                 return volume;
             }
             Post("Ruined", 0f);
-            Color cold = LookDevBuilder.Hex(0xAEB3B4), warm = LookDevBuilder.Hex(0xA9BBC6);
             var atmosphere = root.AddComponent<Atmosphere>();
-            // The same light as the look-development scene.
-            atmosphere.Initialise(sun, camera, Post("Restored", 1f),
+            // Restored is the light of the look-development scene. Ruined has a clearer key and darker shade than there.
+            atmosphere.Initialise(sun, Post("Restored", 1f),
                 new Atmosphere.Look
                 {
-                    sun = LookDevBuilder.Hex(0xD5DEE8), sunIntensity = 1.5f, shadow = 0.6f, sky = cold, equator = LookDevBuilder.Hex(0x8C9091), ground = LookDevBuilder.Hex(0x5E5B57),
-                    background = cold, reflections = Load<Cubemap>($"{LookDevBuilder.LookFolder}/Sky_Ruined.asset")
+                    sun = LookDevBuilder.Hex(0xE3E8EE), sunIntensity = 2.5f, shadow = 0.85f, sky = LookDevBuilder.Hex(0x9AA6B2), equator = LookDevBuilder.Hex(0x79828A), ground = LookDevBuilder.Hex(0x4E4E50),
+                    skyTop = LookDevBuilder.Hex(0x7F8E9C), haze = LookDevBuilder.Hex(0xB4BCC1), lawn = LookDevBuilder.Hex(0x54543C), paving = LookDevBuilder.Hex(0x545452), road = LookDevBuilder.Hex(0x3A3F47), reflections = Load<Cubemap>($"{LookDevBuilder.LookFolder}/Sky_Ruined.asset")
                 },
                 new Atmosphere.Look
                 {
-                    sun = LookDevBuilder.Hex(0xFFE2B8), sunIntensity = 2f, shadow = 0.95f, sky = warm, equator = LookDevBuilder.Hex(0x9A9C96), ground = LookDevBuilder.Hex(0x7A6B58),
-                    background = warm, reflections = Load<Cubemap>($"{LookDevBuilder.LookFolder}/Sky_Restored.asset")
+                    sun = LookDevBuilder.Hex(0xFFE2B8), sunIntensity = 2f, shadow = 0.95f, sky = LookDevBuilder.Hex(0xA9BBC6), equator = LookDevBuilder.Hex(0x9A9C96), ground = LookDevBuilder.Hex(0x7A6B58),
+                    skyTop = LookDevBuilder.Hex(0x8DB4CF), haze = LookDevBuilder.Hex(0xD9DED8), lawn = LookDevBuilder.Hex(0x55793A), paving = LookDevBuilder.Hex(0xA79F8E), road = LookDevBuilder.Hex(0x55534F), reflections = Load<Cubemap>($"{LookDevBuilder.LookFolder}/Sky_Restored.asset")
                 });
             return atmosphere;
+        }
+
+        /// <summary>The sky and the street beyond the plot. Neighbouring houses will stand on this later.</summary>
+        private static void CreateSurroundings(Transform camera)
+        {
+            Transform Quad(string name, string shaderFile)
+            {
+                var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                quad.name = name;
+                Object.DestroyImmediate(quad.GetComponent<Collider>());
+                Shader shader = Load<Shader>($"{ShaderFolder}/{shaderFile}.shader");
+                var skin = quad.GetComponent<MeshRenderer>();
+                skin.sharedMaterial = ProjectSetup.LoadOrCreate($"{DataFolder}/{shaderFile}.mat", () => new Material(shader));
+                skin.shadowCastingMode = ShadowCastingMode.Off;
+                return quad.transform;
+            }
+            Transform sky = Quad("Backdrop", "Backdrop");
+            sky.SetParent(camera, false);
+            sky.localPosition = Vector3.forward * 20f;
+            Transform street = Quad("Street beyond", "StreetGround");
+            street.SetPositionAndRotation(new Vector3(0f, -0.17f, 4f), Quaternion.Euler(90f, 0f, 0f));
+            street.localScale = new Vector3(44f, 42f, 1f);
         }
 
         private static RestorableBuilding.Model CreateModel(string state, Transform parent)
@@ -394,7 +423,7 @@ namespace Rebuild.EditorTools
         /// <summary>The Assemble twin of a material: the same surface, but its parts can move.</summary>
         private static Material Moving(string name, Material still, bool vanish)
         {
-            Shader shader = Load<Shader>("Assets/_Project/Art/Shaders/Assemble.shader");
+            Shader shader = Load<Shader>($"{ShaderFolder}/Assemble.shader");
             Material material = ProjectSetup.LoadOrCreate($"{LookDevBuilder.SharedFolder}/{name}_Moving.mat", () => new Material(shader));
             material.SetTexture("_BaseMap", still.GetTexture("_BaseMap"));
             material.SetTexture("_BumpMap", still.GetTexture("_BumpMap"));
