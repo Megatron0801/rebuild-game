@@ -9,7 +9,11 @@ namespace Rebuild.Core
         Clearing = 0,
         Demolition = 1,
         Water = 2,
-        Power = 3
+        Power = 3,
+        /// <summary>Loading the truck: every piece has to fit on the bed.</summary>
+        Loading = 4,
+        /// <summary>Sliding wrecks in a narrow yard until the truck can drive out.</summary>
+        Yard = 5
     }
 
     /// <summary>A ruined place in the city.</summary>

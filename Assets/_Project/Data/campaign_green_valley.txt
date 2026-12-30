@@ -1,0 +1,74 @@
+# The jobs of Green Valley in story order. A place is whole when its jobs are done.
+# id|place|work|difficulty 1-6|title tr|title en|speaker|line tr|line en
+bakery_1|bakery|Clearing|1|Kapıyı aç|Open the door|Marta|İçeride biri var. Önce kapının önünü açalım.|Someone is inside. Let's clear the door first.
+bakery_2|bakery|Loading|1|İlk yük|First load|Theo|Kamyonete hepsi sığar... değil mi?|It all fits on the truck... right?
+bakery_3|bakery|Water|1|Hamurun suyu|Water for the dough|Rosa|Un var, maya var. Bir damla su yok.|I have flour, I have yeast. Not one drop of water.
+bakery_4|bakery|Clearing|1|Fırının arkası|Behind the oven|Theo|Bu çatlak altınla doldurulmuş! Kim yapar bunu?|This crack is filled with gold! Who does that?
+bakery_5|bakery|Power|1|Vitrin ışığı|Light in the window|Rosa|Işık yansın ki dönenler yolu bulsun.|Leave a light on, so people find their way back.
+bakery_6|bakery|Clearing|2|İlk ekmek|The first loaf|Rosa|Son bir yığın kaldı. Sonra sıcak ekmek!|One last pile. Then, warm bread!
+corner_1|corner_house|Clearing|1|Kırılacak eşya|Handle with care|Marta|Burada büyüdüm. Dikkatli olalım, olur mu?|I grew up here. Let's be careful, all right?
+corner_2|corner_house|Yard|1|Dar bahçe|The narrow yard|Theo|Kamyonet girdi. Çıkışını hiç düşünmedim.|The truck got in. I never thought about out.
+corner_3|corner_house|Water|1|Mutfak musluğu|The kitchen tap|Marta|Annem bu musluğu hep sıkıca kapatırdı.|My mother always turned this tap off tight.
+corner_4|corner_house|Loading|2|Annemin eşyaları|My mother's things|Marta|Hepsi gelsin. Tek bir parça bile kalmasın.|Take it all. Not one piece stays behind.
+corner_5|corner_house|Power|2|Üç katın ışığı|Light on three floors|Theo|Merdivende yine karanlığa çarptım!|I walked into the dark on the stairs again!
+corner_6|corner_house|Clearing|2|Yarım sofra|The half-laid table|Marta|Defterdeki yazı... Bu annemin yazısı.|The writing in the notebook... It's my mother's.
+repair_1|repair_shop|Clearing|1|Tezgâhı bul|Find the workbench|Marta|İyi bir tamirhane her şehrin kalbidir.|A good repair shop is the heart of a city.
+repair_2|repair_shop|Yard|1|Hurda avlusu|The scrap yard|Theo|Bu arabaların hepsi mi bozuk? Hepsi mi?|Are all these cars broken? All of them?
+repair_3|repair_shop|Power|2|Kaynak makinesi|The welding set|Marta|Elektriksiz kaynak olmaz. Hattı bağla.|No power, no welding. Connect the line.
+repair_4|repair_shop|Loading|2|Alet sandıkları|Tool chests|Theo|Çekiçler alta, camlar üste. Öğrendim!|Hammers at the bottom, glass on top. I learned!
+repair_5|repair_shop|Yard|2|Kepenk sıkıştı|The stuck shutter|Marta|Acele eden iki kere iter. Önce bak.|Who hurries pushes twice. Look first.
+repair_6|repair_shop|Clearing|2|Atölye açılıyor|The workshop opens|Theo|Duvardaki çizimde bizim vinç var!|There's our crane in the drawing on the wall!
+water_1|water_tower|Water|1|Kulenin vanası|The tower valve|Marta|Kule sağlam. Sadece kimse vanayı açmamış.|The tower is fine. Nobody opened the valve.
+water_2|water_tower|Clearing|2|Kulenin dibi|The foot of the tower|Theo|Altında durmayalım, olur mu? Lütfen?|Can we not stand under it? Please?
+water_3|water_tower|Water|2|İki sokak|Two streets|Marta|Bir hat iki sokağı da beslemeli.|One line has to feed both streets.
+water_4|water_tower|Yard|2|Tankerin yolu|Way for the tanker|Theo|Tanker geldi ama kapıdan giremiyor.|The tanker is here, but the gate is blocked.
+water_5|water_tower|Loading|2|Boru yükü|A load of pipes|Marta|Uzun boruları önce koy, gerisi yerini bulur.|Long pipes first. The rest finds its place.
+water_6|water_tower|Water|3|Çeşme akıyor|The fountain runs|Rosa|Duyuyor musun? Şehir yeniden mırıldanıyor.|Do you hear it? The city is humming again.
+power_1|power_station|Clearing|2|Jeneratör odası|The generator room|Nadia|Merhaba! Tozun altında bir santral olacaktı.|Hello! There should be a power station down here.
+power_2|power_station|Power|2|İlk kıvılcım|The first spark|Nadia|Kabloya dokunma. Şaka yaptım. Dokunma ama.|Don't touch the cable. Just joking. But don't.
+power_3|power_station|Demolition|2|Çatlak baca|The cracked wall|Emil|Vinci ben kullanırım. Sen nereye, onu söyle.|I drive the crane. You tell me where.
+power_4|power_station|Loading|3|Bakır makaralar|Copper reels|Nadia|Dolu makaralar pahalı. Düşürme!|Full reels are worth a lot. Don't drop them!
+power_5|power_station|Power|3|Paslı şalter|The rusted switch|Nadia|Paslı olanlar dönmüyor. Etrafından dolaş.|The rusted ones won't turn. Go around them.
+power_6|power_station|Power|3|Santral uyanıyor|The station wakes up|Nadia|Işığı gören geri döner. Göreceksin.|People come back to a light. You'll see.
+apart_1|apartments|Demolition|1|Güvenli değil|Not safe|Emil|Bu bina yoruldu. Nazikçe yatıralım.|This building is tired. Let's lay it down gently.
+apart_2|apartments|Clearing|2|Kapıcının odası|The caretaker's room|Theo|Bir sürü anahtar! Hepsinin üstünde isim var.|So many keys! Every one has a name on it.
+apart_3|apartments|Demolition|2|Resimli duvar|The painted wall|Emil|Bu duvarı çocuklar boyamış. O kalacak.|Children painted this wall. It stays.
+apart_4|apartments|Loading|3|Taşınma günü|Moving day|Theo|Koltuk, koltuk ve... bir koltuk daha.|An armchair, an armchair and... another one.
+apart_5|apartments|Water|3|Altı kat su|Water for six floors|Marta|En üst kat hep en son içer. Bu sefer değil.|The top floor always drinks last. Not this time.
+apart_6|apartments|Demolition|3|Son duvar|The last wall|Emil|Fabrikada da son duvarı ben indirmiştim.|I took down the factory's last wall, too.
+clinic_1|clinic|Yard|3|Acil yol|The urgent road|Theo|Ambulans gelirse nereden geçecek?|If an ambulance comes, how does it get through?
+clinic_2|clinic|Water|2|Temiz su|Clean water|Marta|Klinikte en önemli ilaç temiz sudur.|In a clinic, clean water is the first medicine.
+clinic_3|clinic|Clearing|3|Bekleme odası|The waiting room|Rosa|Oğlum bu odada doğdu. Tam şurada.|My son was born in this room. Right there.
+clinic_4|clinic|Loading|3|İlaç dolapları|Medicine cabinets|Theo|Üstünde “kırılır” yazıyor. Yani dikkat.|It says fragile. That means me.
+clinic_5|clinic|Power|3|Ameliyat ışığı|The operating light|Nadia|Bu ışık bir saniye bile sönmemeli.|This light must not go out, not for a second.
+clinic_6|clinic|Water|4|Kapılar açık|The doors are open|Marta|Doktora mektup yazdık. Yanıt geldi: Yoldayım.|We wrote to the doctor. She answered: on my way.
+market_1|market|Clearing|3|Tentelerin altı|Under the awnings|Rosa|Cumartesileri burada adım atılmazdı.|On Saturdays you couldn't move in here.
+market_2|market|Yard|3|Tezgâh trafiği|Market traffic|Theo|Karpuz arabasını kim buraya park etti?|Who parked the melon cart here?
+market_3|market|Loading|3|Kasa kasa|Crate by crate|Rosa|Domatesi alta koyan benden ekmek alamaz.|Tomatoes at the bottom? No bread for you.
+market_4|market|Water|4|Buz gibi su|Ice-cold water|Marta|Balıkçı gelecekse musluk da gelecek.|If the fishmonger comes, so does a tap.
+market_5|market|Loading|4|Büyük sevkiyat|The big delivery|Theo|Tek seferde! Bu sefer gerçekten tek seferde!|In one go! This time, really in one go!
+market_6|market|Clearing|4|Pazar kuruluyor|Market day|Rosa|İlk müşteri kim, bil bakalım. Marta!|Guess who the first customer is. Marta!
+town_1|town_hall|Clearing|3|Saat 07.40|Twenty to eight|Theo|Saat durmuş. Neden tam 07.40'ta?|The clock stopped. Why at exactly 7:40?
+town_2|town_hall|Power|3|Kulenin kablosu|The tower cable|Nadia|Biri kabloyu kesmemiş. Şalteri indirmiş.|Nobody cut the cable. Someone switched it off.
+town_3|town_hall|Yard|4|Arşiv avlusu|The archive yard|Marta|Şehrin bütün belgeleri şu arabaların arkasında.|All the city's papers are behind those cars.
+town_4|town_hall|Demolition|4|Çöken kanat|The fallen wing|Emil|Kuleye dokunma. Kule bu şehrin yüzü.|Don't touch the tower. It's the city's face.
+town_5|town_hall|Loading|4|Kırk yıllık kâğıt|Forty years of paper|Theo|Bir sayfa buldum: “Son trene 07.40'ta binildi.”|I found a page: "The last train left at 7:40."
+town_6|town_hall|Power|4|Zaman yeniden|Time again|Marta|Saat çalışıyor. Artık beklemiyoruz.|The clock runs. We are done waiting.
+school_1|school|Clearing|3|Okul bahçesi|The schoolyard|Theo|Salıncak hâlâ sağlam! Denedim. İki kere.|The swing still works! I tried it. Twice.
+school_2|school|Water|4|Sıcak sınıf|A warm classroom|Marta|İki sınıf da aynı anda ısınmalı.|Both classrooms must warm up together.
+school_3|school|Demolition|4|Duvardaki isimler|Names on the wall|Emil|Dur. Şu duvarda benim adım da var.|Wait. My name is on that wall, too.
+school_4|school|Yard|4|Servis çıkamıyor|The stuck school bus|Theo|Sarı otobüsü kurtarıyoruz!|We're saving the yellow bus!
+school_5|school|Loading|5|Sıralar ve kitaplar|Desks and books|Rosa|Her kitabın içinde kurutulmuş bir çiçek var.|There's a pressed flower in every book.
+school_6|school|Water|5|İlk zil|The first bell|Marta|Yedi çocuk geldi. Yarın daha çok olacak.|Seven children came. Tomorrow there'll be more.
+theatre_1|theatre|Clearing|4|Perde arkası|Behind the curtain|Nadia|Karanlıkta alkış duydum. Güvercinmiş.|I heard applause in the dark. Pigeons.
+theatre_2|theatre|Demolition|5|Çöken sahne|The broken stage|Emil|Duvar resimleri kalacak. Gerisi inecek.|The murals stay. The rest comes down.
+theatre_3|theatre|Yard|5|Dekor kamyonu|The scenery truck|Theo|Kartondan bir kale yolu kapatmış.|A cardboard castle is blocking the way.
+theatre_4|theatre|Power|5|Sahne ışıkları|Stage lights|Nadia|Bir hat, yedi lamba, sıfır hata payı.|One line, seven lamps, no room for mistakes.
+theatre_5|theatre|Loading|5|Kostüm sandıkları|Costume trunks|Rosa|Şu şapka Emil'e çok yakışır. Söyleme ama.|That hat would suit Emil. Don't tell him.
+theatre_6|theatre|Demolition|6|Son perde|The last act|Emil|Bir zamanlar yanlış bir kâğıdı imzaladım.|I once signed a paper I should not have.
+homes_1|homes|Clearing|4|Üç anahtar|Three keys|Theo|Anahtarlardaki isimler! Bu evler onların.|The names on the keys! These are their homes.
+homes_2|homes|Yard|5|Göç yolu|The road home|Marta|Dönenler var. Yolu açık bulsunlar.|People are coming back. Let them find a clear road.
+homes_3|homes|Water|5|Üç evin suyu|Water for three homes|Marta|Üç kapı, üç musluk, tek hat.|Three doors, three taps, one line.
+homes_4|homes|Demolition|6|Yaslanan ev|The leaning house|Emil|Bu, bu şehirde indirdiğim son bina olsun.|Let this be the last one I take down here.
+homes_5|homes|Yard|6|Son düğüm|The last knot|Theo|Bunu ben çözeceğim. Sen de biraz yardım et.|I'll solve this one. You may help a little.
+homes_6|homes|Power|6|İlk ışık|The first light|Rosa|Bir pencereydik. Şimdi bak, bütün şehir.|We were one window. Now look, a whole city.
