@@ -11,6 +11,7 @@ Models are written as Blender Python (Blender 5.3 as the `bpy` module), so every
 - `blender/outskirts.py`: river, hills, woods, fields, farms and roads around the city.
 - `blender/machines.py`: truck, crane, demolition blocks and the water and power tiles.
 - `blender/blocks.py`: storey pieces that stack into the buildings the crane brings down.
+- `blender/yard.py`: wrecks for the sliding yard, the truck bed and what is loaded on it.
 - `blender/characters.py`: Marta, Theo, Rosa, Emil and Nadia, six jointed pieces each.
 - `blender/check_fbx.py`: renders an exported FBX with only its baked textures.
 
