@@ -8,14 +8,13 @@ namespace Rebuild.Game
     /// <summary>The city map: look around, choose a ruined place, go to work, and see it rise when the work is done.</summary>
     public sealed class CityGame : MonoBehaviour
     {
-        private const string Bakery = "bakery";
-        private const float HealRadius = 2.5f, WholeRadius = 30f, NearWidth = 6.5f, FarWidth = 16f, StartWidth = 11f, ShowWidth = 7f;
+        private const float WholeRadius = 60f, NearWidth = 5.5f, FarWidth = 16f, StartWidth = 9f, ShowWidth = 6.5f;
         /// <summary>A finger that moves less than this share of the screen's width has tapped.</summary>
         private const float TapSlack = 0.025f;
         // Where the middle of the picture may wander.
         private static readonly Vector3 LimitFrom = new Vector3(-6f, 0f, -7f), LimitTo = new Vector3(7f, 0f, 1f);
         /// <summary>Looks past a place into the city, so that the place itself lies near the thumb.</summary>
-        private static readonly Vector3 LookAhead = new Vector3(2.6f, 0.6f, -4.5f);
+        private static readonly Vector3 LookAhead = new Vector3(1.9f, 0.6f, -3.3f);
 
         [SerializeField] private ArtLibrary art = null;
         [SerializeField] private StreetCamera cityCamera = null;
@@ -68,8 +67,9 @@ namespace Rebuild.Game
             {
                 bool done = City.IsRestored(places[i].Id) && places[i] != fresh;
                 places[i].Show(done);
-                ground.Heal(i, places[i].transform.position, before >= 1f ? WholeRadius : done ? HealRadius : 0f);
+                ground.Heal(i, places[i].transform.position, done ? Reach(before) : 0f);
             }
+            ground.Shine(0f);
             atmosphere.Blend(Mood(before));
             Hud.ShowProgress(before);
             Hud.Refresh(progress);
@@ -87,6 +87,9 @@ namespace Rebuild.Game
         /// <summary>The whole city warms up slowly, and only the last place brings the full light.</summary>
         private static float Mood(float share) => share >= 1f ? 1f : share * 0.75f;
 
+        /// <summary>How far the green spreads around a finished place. The last place frees all of the land.</summary>
+        private static float Reach(float share) => share >= 1f ? WholeRadius : 2.4f + 4f * share * share;
+
         private static Vector3 Around(CityPlace place) => Limit(place.transform.position + LookAhead);
 
         private IEnumerator Celebrate(CityPlace place, float before)
@@ -102,20 +105,36 @@ namespace Rebuild.Game
             yield return place.Restore(effects, Flow.Sound, t =>
             {
                 float s = Motion.Smooth(t);
-                ground.Heal(index, place.transform.position, HealRadius * s);
+                Spread(Mathf.Lerp(before, Mathf.Min(after, 0.99f), s), index, s);
+                ground.Shine(Mathf.Sin(t * Mathf.PI));
                 atmosphere.Blend(Mathf.Lerp(Mood(before), Mood(after), s));
                 Hud.ShowProgress(Mathf.Lerp(before, after, s));
             });
             Flow.Sound.Fanfare();
             Haptics.Strong();
             effects.Confetti(place.Top, 60);
-            if (after >= 1f) yield return Motion.Run(3f, t => ground.Heal(index, place.transform.position, Mathf.Lerp(HealRadius, WholeRadius, t * t)));
+            if (after >= 1f)
+            {
+                cityCamera.FlyTo(new Vector3(0.5f, 0.5f, -1f), FarWidth, 3f);
+                yield return Motion.Run(3.5f, t =>
+                {
+                    ground.Heal(index, place.transform.position, Mathf.Lerp(Reach(0.99f), WholeRadius, t * t));
+                    ground.Shine(1f - t);
+                });
+            }
             yield return new WaitForSeconds(1.2f);
             CityPlace next = places.FirstOrDefault(p => City.IsOpen(p.Id));
             cityCamera.FlyTo(next != null ? Limit((next.transform.position + place.transform.position) / 2f + LookAhead) : new Vector3(0.5f, 0.5f, -1f), next != null ? StartWidth : FarWidth, 1.2f);
             Hud.ShowSigns(City);
             Hud.Refresh(progress);
             Celebrating = false;
+        }
+
+        /// <summary>All finished places reach a little further with every new one.</summary>
+        private void Spread(float share, int newest, float grown)
+        {
+            for (int i = 0; i < places.Length; i++)
+                if (City.IsRestored(places[i].Id)) ground.Heal(i, places[i].transform.position, Reach(share) * (i == newest ? grown : 1f));
         }
 
         private void LateUpdate() => Hud.MoveSigns(View);
@@ -159,12 +178,35 @@ namespace Rebuild.Game
 
         private static Vector3 Limit(Vector3 at) => new Vector3(Mathf.Clamp(at.x, LimitFrom.x, LimitTo.x), at.y, Mathf.Clamp(at.z, LimitFrom.z, LimitTo.z));
 
-        // Going to work
+        /// <summary>Small pictures of a place as a ruin and restored. The caller owns them.</summary>
+        private (Texture2D before, Texture2D after) Portrait(CityPlace place)
+        {
+            const int size = 420;
+            Vector3 focus = cityCamera.Focus;
+            float width = cityCamera.Width, mood = Mood(City.Progress);
+            int index = System.Array.IndexOf(places, place);
+            bool done = City.IsRestored(place.Id);
+            Texture2D Take(bool restored)
+            {
+                place.Show(restored);
+                ground.Heal(index, place.transform.position, restored ? 5f : 0f);
+                atmosphere.Blend(restored ? 1f : 0f);
+                return Photo.Take(View, size, size, () => cityCamera.Frame(place.Middle, 3.7f));
+            }
+            Texture2D before = Take(false), after = Take(true);
+            place.Show(done);
+            for (int i = 0; i < places.Length; i++) ground.Heal(i, places[i].transform.position, City.IsRestored(places[i].Id) ? Reach(City.Progress) : 0f);
+            atmosphere.Blend(mood);
+            cityCamera.Place(focus, width);
+            return (before, after);
+        }
 
+        // Going to work
         private void Choose(CityPlace place)
         {
             CitySite site = City.Sites.First(s => s.Id == place.Id);
-            Hud.ShowPlace(site, City, site.Id == Bakery, () =>
+            (Texture2D before, Texture2D after) = Portrait(place);
+            Hud.ShowPlace(site, City, before, after, site.Work == WorkKind.Clearing, () =>
             {
                 Flow.Site = site.Id;
                 Flow.Go(Flow.Street);

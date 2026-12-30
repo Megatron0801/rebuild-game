@@ -13,6 +13,29 @@ MonoBehaviour:
   m_Name: Mission_BakeryDoor
   m_EditorClassIdentifier: Rebuild.Game::Rebuild.Game.StreetMission
   id: gv_bakery_door
+  site: bakery
+  parts:
+  - id: walls
+    stands: 0.42
+    gold: 60
+    wood: 2
+    metal: 0
+    glass: 0
+    concrete: 3
+  - id: windows
+    stands: 0.68
+    gold: 60
+    wood: 0
+    metal: 2
+    glass: 4
+    concrete: 0
+  - id: roof
+    stands: 1
+    gold: 80
+    wood: 5
+    metal: 3
+    glass: 0
+    concrete: 2
   parSeconds: 75
   maxWaste: 4
   gold: 400

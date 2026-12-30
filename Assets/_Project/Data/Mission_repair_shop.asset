@@ -1,0 +1,110 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28cbdc08e58556e4e863653529f6128e, type: 3}
+  m_Name: Mission_repair_shop
+  m_EditorClassIdentifier: Rebuild.Game::Rebuild.Game.StreetMission
+  id: gv_repair_shop
+  site: repair_shop
+  parts:
+  - id: walls
+    stands: 0.42
+    gold: 60
+    wood: 1
+    metal: 0
+    glass: 0
+    concrete: 3
+  - id: windows
+    stands: 0.68
+    gold: 60
+    wood: 0
+    metal: 4
+    glass: 4
+    concrete: 0
+  - id: roof
+    stands: 1
+    gold: 80
+    wood: 3
+    metal: 6
+    glass: 0
+    concrete: 2
+  parSeconds: 82.5
+  maxWaste: 4
+  gold: 420
+  experience: 120
+  library: {fileID: 11400000, guid: 0bb0b4dad81a3e24ea11bd8e7c180529, type: 2}
+  pieces:
+  - id: block
+    debris: Concrete_Block
+    position: {x: -0.3008584, y: 0.042569946, z: 4.501823}
+    rotation: {x: 0.0045580734, y: 0.08709767, z: 0.002704155, w: 0.9961857}
+    restingUnder:
+    - sheet
+  - id: chunk
+    debris: Concrete_Chunk
+    position: {x: -1.5000007, y: 0.14090368, z: 4.400001}
+    rotation: {x: 0.0000003395107, y: 0.34202012, z: 0.0000012144445, w: 0.9396926}
+    restingUnder:
+    - sheet
+    - crate
+  - id: barrel
+    debris: Metal_Barrel
+    position: {x: -2.5999997, y: 0.33249983, z: 4.6}
+    rotation: {x: -0.0000000041727617, y: -0.00000037998214, z: -0.0000000045047273, w: 1}
+    restingUnder: []
+  - id: girder
+    debris: Metal_Girder
+    position: {x: -0.9964495, y: 0.06771835, z: 5.2269225}
+    rotation: {x: 0.9553372, y: -0.0045224284, z: -0.014647293, w: -0.29512012}
+    restingUnder:
+    - sheet
+  - id: sheet
+    debris: Metal_Sheet
+    position: {x: -0.4096934, y: 0.36357555, z: 4.5004826}
+    rotation: {x: -0.015204259, y: 0.26218686, z: 0.039927367, w: 0.964071}
+    restingUnder:
+    - crate
+    - pipe
+    - plank
+    - window
+  - id: crate
+    debris: Wood_Crate
+    position: {x: -1.6580471, y: 0.7579594, z: 4.6736603}
+    rotation: {x: 0.25010568, y: -0.021362271, z: 0.062415224, w: 0.96596855}
+    restingUnder:
+    - jars
+  - id: pipe
+    debris: Metal_Pipe
+    position: {x: -0.603137, y: 0.594981, z: 4.5913386}
+    rotation: {x: -0.023479378, y: 0.6098116, z: -0.014541875, w: 0.7920651}
+    restingUnder:
+    - beam
+  - id: jars
+    debris: Glass_Jars
+    position: {x: -1.6291438, y: 1.554414, z: 4.612737}
+    rotation: {x: 0.24823315, y: 0.010380205, z: 0.07058007, w: 0.9660699}
+    restingUnder: []
+  - id: plank
+    debris: Wood_Plank
+    position: {x: -0.9949343, y: 0.56637263, z: 4.4140897}
+    rotation: {x: 0.37988272, y: 0.57447135, z: -0.40673465, w: 0.6001989}
+    restingUnder: []
+  - id: window
+    debris: Glass_Window
+    position: {x: 0.39632133, y: 0.32124382, z: 4.208787}
+    rotation: {x: -0.21494518, y: -0.12795845, z: -0.24042693, w: 0.9378807}
+    restingUnder:
+    - beam
+  - id: beam
+    debris: Wood_Beam
+    position: {x: -0.5414679, y: 0.956038, z: 5.1761756}
+    rotation: {x: 0.6897243, y: -0.22046055, z: -0.23418611, w: -0.6487176}
+    restingUnder: []

@@ -26,6 +26,9 @@ namespace Rebuild.Game
             }
         }
 
+        /// <summary>The middle of the building, a little below its half height.</summary>
+        public Vector3 Middle => new Vector3(transform.position.x, restored.bounds.max.y * 0.42f, transform.position.z);
+
         public void Initialise(string site, MeshRenderer before, MeshRenderer after, Material apart, Material together)
         {
             id = site;

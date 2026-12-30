@@ -21,7 +21,7 @@ namespace Rebuild.EditorTools
         private const string CityFolder = "Assets/_Project/Art/City", PlanPath = "Assets/_Project/Resources/CityPlan.asset";
         /// <summary>The city stands at a quarter of its size, so that the street's camera, light and shadows fit it.</summary>
         private const float Scale = 0.25f;
-        private static readonly string[] States = { "Ruined", "Restored" };
+        private static readonly string[] States = { "Ruined", "Restored" }, Grounds = { "CityGround", "CityOutskirts" };
 
         [Serializable]
         private sealed class Layout
@@ -43,7 +43,8 @@ namespace Rebuild.EditorTools
             AssetDatabase.Refresh();
             foreach (string state in States) AssetDatabase.ImportAsset($"{CityFolder}/City_{state}.fbx", ImportAssetOptions.ForceUpdate);
             foreach (string state in States) StreetBuilder.ImportSet(CityFolder, "City_" + state, 2048);
-            foreach (string state in States) StreetBuilder.ImportSet(CityFolder, "CityGround_" + state, 2048);
+            foreach (string set in Grounds)
+                foreach (string state in States) StreetBuilder.ImportSet(CityFolder, $"{set}_{state}", 2048);
             Layout layout = JsonUtility.FromJson<Layout>(File.ReadAllText("Assets/_Project/Data/city.json"));
             var plan = ProjectSetup.LoadOrCreate(PlanPath, ScriptableObject.CreateInstance<CityPlan>);
             plan.places = layout.places.Select(p => new CityPlan.Place { id = p.id, work = (WorkKind)Enum.Parse(typeof(WorkKind), p.work), opensAfter = p.opensAfter }).ToArray();
@@ -71,6 +72,9 @@ namespace Rebuild.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             StreetCamera camera = StreetBuilder.CreateCamera(renderer);
             Atmosphere atmosphere = StreetBuilder.CreateAtmosphere();
+            var reach = new SerializedObject(camera);
+            reach.FindProperty("distance").floatValue = 45f;
+            reach.ApplyModifiedPropertiesWithoutUndo();
             StreetBuilder.CreateSky(camera.transform);
 
             var root = new GameObject("City").transform;
@@ -82,7 +86,7 @@ namespace Rebuild.EditorTools
             var moving = new Material[States.Length];
             for (int i = 0; i < States.Length; i++)
             {
-                CreateGround(ground.transform, States[i]);
+                foreach (string set in Grounds) CreateGround(ground.transform, set, States[i]);
                 still[i] = StreetBuilder.Load<Material>($"{CityFolder}/City_{States[i]}.mat");
                 moving[i] = StreetBuilder.Moving("City_" + States[i], still[i], i == 0);
             }
@@ -131,26 +135,26 @@ namespace Rebuild.EditorTools
             fields.ApplyModifiedPropertiesWithoutUndo();
 
             atmosphere.Blend(0f);
-            camera.Place(places[0].transform.position, 10.5f);
+            camera.Place(places[0].transform.position, 9f);
             Transform bakery = places.First(p => p.Id == "bakery").transform, shop = places.First(p => p.Id == "repair_shop").transform;
             if (camera.View.WorldToViewportPoint(bakery.position).x > camera.View.WorldToViewportPoint(shop.position).x) throw new BuildFailedException("The city is mirrored: the bakery belongs left of the repair shop.");
             EditorSceneManager.SaveScene(scene, ScenePath);
             StreetBuilder.Include(ScenePath);
         }
 
-        private static void CreateGround(Transform parent, string state)
+        private static void CreateGround(Transform parent, string set, string state)
         {
-            MeshFilter source = StreetBuilder.Load<GameObject>($"{CityFolder}/CityGround_{state}.fbx").GetComponentInChildren<MeshFilter>();
-            var part = new GameObject(state, typeof(MeshFilter), typeof(MeshRenderer));
+            MeshFilter source = StreetBuilder.Load<GameObject>($"{CityFolder}/{set}_{state}.fbx").GetComponentInChildren<MeshFilter>();
+            var part = new GameObject(set + state, typeof(MeshFilter), typeof(MeshRenderer));
             part.transform.SetParent(parent, false);
             part.GetComponent<MeshFilter>().sharedMesh = source.sharedMesh;
             Shader shader = StreetBuilder.Load<Shader>("Assets/_Project/Art/Shaders/CityGround.shader");
-            Material material = StreetBuilder.Load<Material>($"{CityFolder}/CityGround_{state}.mat");
+            Material material = StreetBuilder.Load<Material>($"{CityFolder}/{set}_{state}.mat");
             material.shader = shader;
             material.SetFloat("_After", state == "Restored" ? 1f : 0f);
             EditorUtility.SetDirty(material);
             part.GetComponent<MeshRenderer>().sharedMaterial = material;
-            Debug.Log($"CITY ground {state}: {source.sharedMesh.GetIndexCount(0) / 3} triangles, {source.sharedMesh.bounds}");
+            Debug.Log($"CITY {set} {state}: {source.sharedMesh.GetIndexCount(0) / 3} triangles, {source.sharedMesh.bounds}");
         }
     }
 }

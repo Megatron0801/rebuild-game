@@ -6,9 +6,12 @@ namespace Rebuild.Game
     /// <summary>The fixed-angle portrait camera of a street: it flies between framings and shakes on heavy drops.</summary>
     public sealed class StreetCamera : MonoBehaviour
     {
-        private const float Distance = 20f;
+        /// <summary>How deep the ground runs per metre of picture height, at this angle, with room for what stands on it.</summary>
+        private const float DepthPerHeight = 1.9f;
 
         [SerializeField] private Camera view = null;
+        /// <summary>Wide pictures need a camera further away, or the ground in front would lie behind it.</summary>
+        [SerializeField] private float distance = 20f;
 
         private Vector3 focus;
         private float width, shake;
@@ -23,6 +26,13 @@ namespace Rebuild.Game
             focus = at;
             width = widthInMetres;
             Apply();
+        }
+
+        /// <summary>Fits a square picture around a point, for a photo.</summary>
+        public void Frame(Vector3 at, float size)
+        {
+            Place(at, size);
+            view.orthographicSize = size / 2f;
         }
 
         public Coroutine FlyTo(Vector3 to, float toWidth, float seconds)
@@ -61,8 +71,14 @@ namespace Rebuild.Game
         {
             // The width always fits; wide screens still show the whole height of the building.
             view.orthographicSize = Mathf.Max(width * 0.5f / view.aspect, width * 0.7f);
+            if (view.orthographicSize * DepthPerHeight > distance - 1f || distance > 20f)
+            {
+                // As tight as possible: the shadow map is spread over everything between these planes.
+                view.nearClipPlane = Mathf.Max(0.5f, distance - view.orthographicSize * DepthPerHeight - 2f);
+                view.farClipPlane = distance + view.orthographicSize * DepthPerHeight + 2f;
+            }
             Vector3 jolt = transform.up * (Mathf.Sin(Time.time * 70f) * shake);
-            transform.position = focus - transform.forward * Distance + jolt;
+            transform.position = focus - transform.forward * distance + jolt;
         }
     }
 }

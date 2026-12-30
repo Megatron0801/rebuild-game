@@ -12,6 +12,7 @@ Shader "Rebuild/Assemble"
         _Metallic("Metallic", Range(0, 1)) = 0
         _Smoothness("Smoothness", Range(0, 1)) = 0.15
         _Progress("Progress", Range(0, 1)) = 1
+        _Window("Share of the time one part takes", Range(0.001, 0.5)) = 0.24
         [Toggle] _Vanish("Taken apart", Float) = 0
     }
     SubShader
@@ -30,6 +31,7 @@ Shader "Rebuild/Assemble"
             half _Metallic;
             half _Smoothness;
             float _Progress;
+            float _Window;
             float _Vanish;
         CBUFFER_END
 
@@ -49,8 +51,7 @@ Shader "Rebuild/Assemble"
         // The old part is gone before the new one arrives, so the two never overlap.
         float3 Move(float3 position, float4 part, float2 motion)
         {
-            const float window = 0.24;
-            float t = saturate((_Progress * (1 + window) - part.w) / window);
+            float t = saturate((_Progress * (1 + _Window) - part.w) / _Window);
             t = _Vanish > 0.5 ? saturate(t * 2) : saturate(t * 2 - 1);
             float shown = _Vanish > 0.5 ? 1 - t * t : 1 + 2.4 * pow(t - 1, 3) + 1.4 * pow(t - 1, 2);
             if (motion.x > 1.5) return _Vanish > 0.5 ? (t < 1 ? position : part.xyz) : (t > 0 ? position : part.xyz);

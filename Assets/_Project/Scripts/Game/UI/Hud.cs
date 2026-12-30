@@ -127,6 +127,32 @@ namespace Rebuild.Game
             cards.Button(card, "Button", Texts.Get("button.collect"), -310, Ui.Leaf, collected);
         }
 
+        /// <summary>Says which parts stand, which material is missing, and how to get it.</summary>
+        public void ShowMissing(PartRepair repair, PlayerState player, Action gather, Action leave)
+        {
+            RectTransform card = cards.Open(920, 1080);
+            Ui.Label(card, Texts.Get("missing.title"), Ui.Title, Ui.Ink, new Vector2(0, 440), 820);
+            for (int i = 0; i < repair.Parts.Count; i++)
+            {
+                RepairPart part = repair.Parts[i];
+                float y = 325 - i * 82;
+                Ui.Picture(card, "Mark", part.Repaired ? Icons.Check : Icons.Lock, part.Repaired ? Ui.Leaf : Ui.Soft, 50).rectTransform.anchoredPosition = new Vector2(-190, y);
+                Ui.Label(card, Texts.Get("part." + part.Id), 40, part.Repaired ? Ui.Leaf : Ui.Soft, new Vector2(80, y), 420, TextAnchor.MiddleLeft);
+            }
+            Ui.Label(card, Texts.Get("missing.text"), Ui.Body, Ui.Ink, new Vector2(0, 45), 800, TextAnchor.MiddleCenter, 2);
+            RectTransform row = Ui.Box("Missing", card, Vector2.one * 0.5f, new Vector2(0, -95), new Vector2(840, 110));
+            var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.childForceExpandWidth = false;
+            for (int i = 0; i < MaterialKinds.Count; i++)
+            {
+                int lacking = repair.Missing((MaterialKind)i, player);
+                if (lacking > 0) Chip(row, Icons.For((MaterialKind)i), lacking.ToString(), false);
+            }
+            cards.Button(card, "Supply", Texts.Get("button.supply"), -260, Ui.Leaf, gather, 620);
+            cards.Button(card, "Leave", Texts.Get("button.city"), -410, Ui.Wood, leave, 620);
+        }
+
         /// <summary>The before/after card. It owns both pictures and frees them when it closes.</summary>
         public void ShowBeforeAfter(Texture2D before, Texture2D after, Action closed)
         {

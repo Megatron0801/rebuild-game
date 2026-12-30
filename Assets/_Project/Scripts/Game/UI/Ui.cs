@@ -178,7 +178,7 @@ namespace Rebuild.Game
             RectTransform track = Rect("Track", rect, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, -11), new Vector2(0, 11));
             Face(track, Track, Icons.Pill);
             RectTransform room = Rect("Room", rect, Vector2.zero, Vector2.one, new Vector2(30, 0), new Vector2(-30, 0));
-            RectTransform fill = Rect("Fill", rect, new Vector2(0, 0.5f), new Vector2(1, 0.5f), new Vector2(0, -11), new Vector2(0, 11));
+            RectTransform fill = Rect("Fill", track, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero); // The slider stretches it over its parent's height.
             Face(fill, Leaf, Icons.Pill);
             Image knob = Picture(room, "Knob", Icons.Disc, Leaf, 64);
             knob.raycastTarget = true;

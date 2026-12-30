@@ -37,6 +37,8 @@ namespace Rebuild.PlayTests
         {
             Progress.Folder = null;
             Progress.Forget();
+            Flow.Site = null;
+            Flow.JustRestored = null;
             Directory.Delete(folder, true);
         }
 
@@ -105,8 +107,8 @@ namespace Rebuild.PlayTests
             Assert.That(game.IsRestored, Is.True, "Progress must survive a restart.");
         }
 
-        [UnityTest, Timeout(60000)]
-        public IEnumerator WrongBinsStillAffordTheRepair()
+        [UnityTest, Timeout(120000)]
+        public IEnumerator LostMaterialLeavesTheBakeryHalfFinished()
         {
             yield return Until(() => game.Current == StreetGame.Phase.Clearing);
             yield return new WaitForSeconds(0.8f);
@@ -123,8 +125,71 @@ namespace Rebuild.PlayTests
             yield return Until(() => game.Current == StreetGame.Phase.Yard);
             Tap("Action"); // Recycle
             yield return Until(() => game.Current == StreetGame.Phase.Yard);
-            Tap("Action"); // Restore, which must be on offer
-            yield return Until(() => game.Building.Restoration > 0f);
+            Tap("Action"); // Repair, as far as the material reaches
+            yield return Until(() => Find("Supply") != null);
+            Assert.That(game.IsRestored, Is.False, "Lost material must not be made up.");
+            Assert.That(game.Repair.RepairedCount, Is.EqualTo(1));
+            Assert.That(game.Building.Restoration, Is.InRange(0.3f, 0.6f));
+            yield return new WaitForSeconds(0.9f);
+            yield return Capture("9_half_finished");
+
+            // It is still so after a restart, and a short job brings exactly what is missing.
+            yield return Reload();
+            yield return Until(() => Find("Supply") != null);
+            Assert.That(game.Building.Restoration, Is.InRange(0.3f, 0.6f));
+            Tap("Supply");
+            yield return Until(() => game.Current == StreetGame.Phase.Clearing);
+            yield return new WaitForSeconds(1f);
+            yield return Capture("10_supply");
+            yield return SortAll();
+            yield return Until(() => Find("Button") != null);
+            Tap("Button");
+            yield return Until(() => game.Current == StreetGame.Phase.Yard);
+            Tap("Action"); // Recycle
+            yield return Until(() => game.Current == StreetGame.Phase.Yard);
+            Tap("Action"); // Repair the rest
+            yield return Until(() => game.IsRestored);
+            yield return Until(() => Find("Button") != null);
+        }
+
+        /// <summary>The other clearing jobs use the same rules with their own buildings and piles.</summary>
+        [UnityTest, Timeout(120000)]
+        public IEnumerator OtherPlacesCanBeClearedAndRebuilt([Values("repair_shop", "corner_house", "market")] string site)
+        {
+            Progress.Current.City.Load(new[] { "bakery", "water_tower", "corner_house", "repair_shop" }.Where(s => s != site));
+            Flow.Site = site;
+            yield return Reload(false);
+            yield return Until(() => game.Current == StreetGame.Phase.Clearing);
+            yield return new WaitForSeconds(0.9f);
+            foreach (DebrisPiece piece in UnityEngine.Object.FindObjectsByType<DebrisPiece>()) AssertOnScreen(piece.transform.position, piece.name);
+            yield return Capture("place_" + site + "_1");
+            yield return SortAll();
+            yield return Until(() => Find("Button") != null);
+            Tap("Button");
+            yield return Until(() => game.Current == StreetGame.Phase.Yard);
+            Tap("Action"); // Recycle
+            yield return Until(() => game.Current == StreetGame.Phase.Yard);
+            Tap("Action"); // Repair
+            yield return Until(() => Find("Button") != null);
+            Assert.That(game.IsRestored, Is.True);
+            Tap("Button");
+            yield return Until(() => game.Current == StreetGame.Phase.Yard);
+            yield return new WaitForSeconds(1f);
+            yield return Capture("place_" + site + "_2");
+        }
+
+        private IEnumerator SortAll()
+        {
+            MissionSession session = game.Session;
+            while (!session.IsComplete)
+            {
+                DebrisDefinition next = session.Definition.Debris.Last(d => session.CanLift(d.Id));
+                int before = session.RemainingCount;
+                yield return Drag(Piece(next.Id), game.Containers[(int)next.Kind].Mouth);
+                Assert.That(session.RemainingCount, Is.EqualTo(before - 1), $"'{next.Id}' did not reach its container.");
+                yield return new WaitForSeconds(0.1f);
+            }
+            Assert.That(session.Waste, Is.Zero);
         }
 
         /// <summary>What the player sees decides: the piece hangs under the finger, and the box under both of them lights up and receives it.</summary>
@@ -234,9 +299,9 @@ namespace Rebuild.PlayTests
             return default;
         }
 
-        private IEnumerator Reload()
+        private IEnumerator Reload(bool restart = true)
         {
-            Progress.Forget();
+            if (restart) Progress.Forget();
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Project/Scenes/BakeryStreet.unity", new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             game = UnityEngine.Object.FindAnyObjectByType<StreetGame>();

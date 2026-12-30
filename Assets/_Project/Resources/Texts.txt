@@ -6,9 +6,16 @@ goal.recycle|Malzemeleri geri dönüştür|Recycle your materials
 goal.repair|Evi onarmaya hazırsın|You are ready to repair the house
 goal.next|Sıradaki alanı temizle|Clear the next area
 goal.done|Ev yeniden hayat buldu!|The house is alive again!
-goal.bakery.repair|Fırını onarmaya hazırsın|You are ready to restore the bakery
-goal.bakery.busy|Fırın yeniden kuruluyor|The bakery is coming back
-goal.bakery.done|Fırın yeniden açıldı!|The bakery is open again!
+goal.site.repair|Onarıma hazırsın|You are ready to rebuild
+goal.site.busy|{0} yeniden kuruluyor|{0} is coming back
+goal.site.partly|{0} yarım kaldı|{0} is half finished
+goal.site.done|{0} yeniden açıldı!|{0} is open again!
+part.walls|Duvarlar|Walls
+part.windows|Pencereler|Windows
+part.roof|Çatı|Roof
+missing.title|Malzeme yetmedi|Not enough material
+missing.text|Yanlış kutuya giden malzeme kayboldu. Şunlar eksik:|What went into the wrong bin was lost. Still missing:
+button.supply|Eksikleri topla|Gather the rest
 button.replay|Yeniden oyna|Play again
 button.recycle|Geri dönüştür|Recycle
 button.repair|Onar|Repair
@@ -51,6 +58,7 @@ city.progress|%{0} onarıldı|{0}% restored
 city.hint|Parlayan işaretlerden birine dokun|Tap one of the glowing signs
 city.done|Yeşil Vadi yeniden yaşıyor!|Green Valley is alive again!
 city.locked|Önce onarılması gereken: {0}|Restore first: {0}
+city.unlocks|Onarınca açılır: {0}|Opens next: {0}
 city.restored|Onarıldı|Restored
 city.soon|Bu iş henüz hazır değil|This job is not ready yet
 work.Clearing|Enkaz temizliği|Clearing debris

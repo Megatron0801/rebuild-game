@@ -22,7 +22,7 @@ namespace Rebuild.Game
         private readonly List<Sign> signs = new List<Sign>();
         private Canvas canvas;
         private Cards cards;
-        private RectTransform safe, signRoot, cityFill, levelFill, gear;
+        private RectTransform safe, signRoot, cityFill, levelFill, gear, lines;
         private Text title, percent, level, gold, hint;
         private float shown = -1f;
 
@@ -53,14 +53,15 @@ namespace Rebuild.Game
         {
             RectTransform bar = Ui.Rect("TopBar", safe, new Vector2(0, 1), Vector2.one, new Vector2(20, -226), new Vector2(-20, -20));
             Ui.Paper(bar);
+            lines = Ui.Fill("Lines", bar);
             var corner = new Vector2(0, 1);
-            title = Place(Ui.Label(bar, "", Ui.Heading, Ui.Ink, Vector2.zero, 420, TextAnchor.MiddleLeft), corner, new Vector2(255, -58));
-            percent = Place(Ui.Label(bar, "", Ui.Body, Ui.Leaf, Vector2.zero, 330, TextAnchor.MiddleRight), corner, new Vector2(690, -58));
-            cityFill = Ui.Bar(bar, "City", corner, new Vector2(450, -108), new Vector2(810, 26));
-            level = Place(Ui.Label(bar, "", Ui.Small, Ui.Soft, Vector2.zero, 190, TextAnchor.MiddleLeft), corner, new Vector2(140, -160));
-            levelFill = Ui.Bar(bar, "Level", corner, new Vector2(370, -160), new Vector2(230, 20));
-            Place(Ui.Picture(bar, "Coin", Icons.Coin, Color.white, 50), corner, new Vector2(560, -160));
-            gold = Place(Ui.Label(bar, "", Ui.Body, Ui.Ink, Vector2.zero, 230, TextAnchor.MiddleLeft), corner, new Vector2(710, -160));
+            title = Place(Ui.Label(lines, "", Ui.Heading, Ui.Ink, Vector2.zero, 420, TextAnchor.MiddleLeft), corner, new Vector2(255, -58));
+            percent = Place(Ui.Label(lines, "", Ui.Body, Ui.Leaf, Vector2.zero, 330, TextAnchor.MiddleRight), corner, new Vector2(690, -58));
+            cityFill = Ui.Bar(lines, "City", corner, new Vector2(450, -108), new Vector2(810, 26));
+            level = Place(Ui.Label(lines, "", Ui.Small, Ui.Soft, Vector2.zero, 190, TextAnchor.MiddleLeft), corner, new Vector2(140, -160));
+            levelFill = Ui.Bar(lines, "Level", corner, new Vector2(370, -160), new Vector2(230, 20));
+            Place(Ui.Picture(lines, "Coin", Icons.Coin, Color.white, 50), corner, new Vector2(560, -160));
+            gold = Place(Ui.Label(lines, "", Ui.Body, Ui.Ink, Vector2.zero, 230, TextAnchor.MiddleLeft), corner, new Vector2(710, -160));
             gear = Ui.IconButton(bar, "Settings", Icons.Gear, new Vector2(1, 1), new Vector2(-92, -103), 124, () =>
             {
                 if (!cards.IsOpen) cards.Settings();
@@ -80,6 +81,11 @@ namespace Rebuild.Game
         /// <summary>Writes all texts again, for example in another language.</summary>
         public void Refresh(Progress progress)
         {
+            // The button lies on the side of the hand that holds the phone; the lines make room for it.
+            bool left = GameSettings.LeftHand;
+            gear.anchorMin = gear.anchorMax = new Vector2(left ? 0f : 1f, 1f);
+            gear.anchoredPosition = new Vector2(left ? 92f : -92f, -103f);
+            lines.anchoredPosition = new Vector2(left ? 145f : 0f, 0f);
             PlayerState player = progress.Player;
             title.text = Texts.Get("city.name");
             level.text = Texts.Get("level", player.Level);
@@ -132,26 +138,56 @@ namespace Rebuild.Game
             }
         }
 
-        /// <param name="start">Null when there is nothing to start.</param>
-        public void ShowPlace(CitySite site, City city, bool playable, Action start)
+        /// <param name="before">Pictures of the place; the card frees them when it closes.</param>
+        /// <param name="start">What the start button does.</param>
+        public void ShowPlace(CitySite site, City city, Texture2D before, Texture2D after, bool playable, Action start)
         {
             bool open = city.IsOpen(site.Id), done = city.IsRestored(site.Id);
-            RectTransform card = cards.Open(920, 800, cards.Close);
-            Ui.Label(card, Texts.Get("place." + site.Id), Ui.Title, Ui.Ink, new Vector2(0, 300), 820);
-            Image badge = Ui.Picture(card, "Badge", done ? Icons.Check : Icons.For(site.Work), done ? Ui.Leaf : Ui.Wood, 64);
-            badge.rectTransform.anchoredPosition = new Vector2(-270, 200);
-            Ui.Label(card, Texts.Get(done ? "city.restored" : "work." + site.Work), Ui.Body, done ? Ui.Leaf : Ui.Wood, new Vector2(60, 200), 560, TextAnchor.MiddleLeft);
-            Ui.Label(card, Texts.Get($"place.{site.Id}.story"), 38, Ui.Ink, new Vector2(0, 45), 780, TextAnchor.MiddleCenter, 4);
-            if (!done && !open)
+            RectTransform card = cards.Open(960, 1180, cards.Close);
+            Ui.Label(card, Texts.Get("place." + site.Id), Ui.Title, Ui.Ink, new Vector2(0, 505), 860);
+            RectTransform line = Ui.Box("Work", card, Vector2.one * 0.5f, new Vector2(0, 420), new Vector2(800, 70));
+            var row = line.gameObject.AddComponent<HorizontalLayoutGroup>();
+            row.childAlignment = TextAnchor.MiddleCenter;
+            row.spacing = 18;
+            row.childForceExpandWidth = row.childForceExpandHeight = false;
+            row.childControlWidth = row.childControlHeight = true;
+            Image badge = Ui.Picture(line, "Badge", done ? Icons.Check : Icons.For(site.Work), done ? Ui.Leaf : Ui.Wood, 60);
+            var badgeSize = badge.gameObject.AddComponent<LayoutElement>();
+            badgeSize.preferredWidth = badgeSize.preferredHeight = 60;
+            Text kind = Ui.Label(line, Texts.Get(done ? "city.restored" : "work." + site.Work), Ui.Body, done ? Ui.Leaf : Ui.Wood, Vector2.zero, 600);
+            kind.resizeTextForBestFit = false; // It takes the width that it needs.
+
+            foreach ((Texture2D photo, string caption, float x) in new[] { (before, "before", -222f), (after, "after", 222f) })
             {
-                string needed = string.Join(", ", site.OpensAfter.Where(b => !city.IsRestored(b)).Select(b => Texts.Get("place." + b)));
-                Image shut = Ui.Picture(card, "Lock", Icons.Lock, Ui.Soft, 54);
-                shut.rectTransform.anchoredPosition = new Vector2(0, -95);
-                Ui.Label(card, Texts.Get("city.locked", needed), Ui.Body, Ui.Soft, new Vector2(0, -170), 800, TextAnchor.MiddleCenter, 2);
+                RectTransform frame = Ui.Box("Photo", card, Vector2.one * 0.5f, new Vector2(x, 170), new Vector2(410, 410));
+                Ui.Face(frame, Ui.Wood);
+                RectTransform inside = Ui.Rect("Picture", frame, Vector2.zero, Vector2.one, Vector2.one * 9, Vector2.one * -9);
+                inside.gameObject.AddComponent<RawImage>().texture = photo;
+                inside.gameObject.AddComponent<OwnedTexture>().Texture = photo;
+                RectTransform tag = Ui.Box("Tag", frame, new Vector2(0.5f, 0), new Vector2(0, 38), new Vector2(210, 54));
+                Ui.Face(tag, new Color(0.11f, 0.18f, 0.15f, 0.8f));
+                Ui.Label(tag, Texts.Get(caption), Ui.Small, Color.white, Vector2.zero, 190);
             }
-            else if (open && !playable) Ui.Label(card, Texts.Get("city.soon"), Ui.Body, Ui.Soft, new Vector2(0, -150), 800);
-            if (open && playable) cards.Button(card, "Start", Texts.Get("button.next"), -285f, Ui.Leaf, start);
-            else cards.Button(card, "Close", Texts.Get("button.continue"), -285f, Ui.Wood, null);
+            Ui.Label(card, Texts.Get($"place.{site.Id}.story"), Ui.Body, Ui.Ink, new Vector2(0, -125), 840, TextAnchor.MiddleCenter, 3);
+
+            string note = null;
+            if (!done && !open) note = Texts.Get("city.locked", Names(site.OpensAfter.Where(b => !city.IsRestored(b))));
+            else if (open && !playable) note = Texts.Get("city.soon");
+            else if (open)
+            {
+                string opens = Names(city.Sites.Where(s => s.OpensAfter.Contains(site.Id)).Select(s => s.Id));
+                if (opens.Length > 0) note = Texts.Get("city.unlocks", opens);
+            }
+            if (note != null)
+            {
+                Image mark = Ui.Picture(card, "Mark", open ? Icons.Star : Icons.Lock, open ? Ui.Gold : Ui.Soft, 44);
+                mark.rectTransform.anchoredPosition = new Vector2(-405, -290);
+                Ui.Label(card, note, Ui.Small + 3, Ui.Soft, new Vector2(35, -290), 790, TextAnchor.MiddleLeft, 2);
+            }
+            if (open && playable) cards.Button(card, "Start", Texts.Get("button.next"), -455f, Ui.Leaf, start);
+            else cards.Button(card, "Close", Texts.Get("button.continue"), -455f, Ui.Wood, null);
         }
+
+        private static string Names(IEnumerable<string> places) => string.Join(", ", places.Select(p => Texts.Get("place." + p)));
     }
 }

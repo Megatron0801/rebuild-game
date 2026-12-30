@@ -23,6 +23,9 @@ namespace Rebuild.EditorTools
         public const string ScenePath = "Assets/_Project/Scenes/BakeryStreet.unity";
         private const string DebrisFolder = "Assets/_Project/Art/Debris", PrefabFolder = "Assets/_Project/Prefabs/Debris", PropsFolder = "Assets/_Project/Art/Props", ToolFolder = "Assets/_Project/Prefabs/Props", DataFolder = "Assets/_Project/Data", ShaderFolder = "Assets/_Project/Art/Shaders";
 
+        /// <summary>Where the plain street lies that surrounds every plot.</summary>
+        private const float PavementHeight = -0.17f;
+
         // Amount of scrap and felt weight (1 light, 4 heavy) of each model.
         private static readonly Dictionary<string, (int amount, float mass)> Weights = new Dictionary<string, (int, float)>
         {
@@ -33,7 +36,7 @@ namespace Rebuild.EditorTools
         };
 
         // Dropped in this order in front of the door, so later pieces come to rest on earlier ones.
-        private static readonly (string id, string debris, Vector2 at, Vector3 euler)[] Pile =
+        private static readonly (string id, string debris, Vector2 at, Vector3 euler)[] BakeryPile =
         {
             ("slab", "Concrete_Slab", new Vector2(0.35f, 4.35f), new Vector3(0, 20, 0)),
             ("quoin", "Concrete_Quoin", new Vector2(-1.35f, 4.5f), new Vector3(0, -25, 0)),
@@ -45,6 +48,55 @@ namespace Rebuild.EditorTools
             ("shutter", "Wood_Shutter", new Vector2(0.45f, 4.45f), new Vector3(0, -20, 0)),
             ("plank", "Wood_Plank", new Vector2(-0.35f, 4.5f), new Vector3(0, 80, 0)),
             ("lantern", "Glass_Lantern", new Vector2(2.95f, 4.2f), new Vector3(0, 0, 0))
+        };
+
+        // Beside the wrecked car, mostly metal, and the way in is narrow.
+        private static readonly (string id, string debris, Vector2 at, Vector3 euler)[] ShopPile =
+        {
+            ("block", "Concrete_Block", new Vector2(-0.3f, 4.5f), new Vector3(0, 10, 0)),
+            ("chunk", "Concrete_Chunk", new Vector2(-1.5f, 4.4f), new Vector3(0, 40, 0)),
+            ("barrel", "Metal_Barrel", new Vector2(-2.6f, 4.6f), new Vector3(0, 0, 0)),
+            ("girder", "Metal_Girder", new Vector2(-0.9f, 4.5f), new Vector3(0, -6, 0)),
+            ("sheet", "Metal_Sheet", new Vector2(-0.4f, 4.5f), new Vector3(0, 30, 0)),
+            ("crate", "Wood_Crate", new Vector2(-1.6f, 4.5f), new Vector3(0, 15, 0)),
+            ("pipe", "Metal_Pipe", new Vector2(-0.6f, 4.6f), new Vector3(0, 75, 0)),
+            ("jars", "Glass_Jars", new Vector2(-1.6f, 4.5f), new Vector3(0, 0, 0)),
+            ("plank", "Wood_Plank", new Vector2(-0.9f, 4.4f), new Vector3(0, 60, 0)),
+            ("window", "Glass_Window", new Vector2(0.4f, 4.2f), new Vector3(0, -15, 0)),
+            ("beam", "Wood_Beam", new Vector2(-0.8f, 4.7f), new Vector3(0, 12, 0))
+        };
+
+        // Marta's old home: a lot of glass between the heavy things.
+        private static readonly (string id, string debris, Vector2 at, Vector3 euler)[] HousePile =
+        {
+            ("slab", "Concrete_Slab", new Vector2(0.9f, 4.4f), new Vector3(0, -15, 0)),
+            ("bricks", "Concrete_Bricks", new Vector2(-1.1f, 4.5f), new Vector3(0, 20, 0)),
+            ("crate", "Wood_Crate", new Vector2(2.4f, 4.5f), new Vector3(0, -10, 0)),
+            ("shutter", "Wood_Shutter", new Vector2(0.8f, 4.5f), new Vector3(0, 35, 0)),
+            ("gutter", "Metal_Gutter", new Vector2(-0.4f, 4.5f), new Vector3(0, 15, 0)),
+            ("jars_a", "Glass_Jars", new Vector2(1f, 4.4f), new Vector3(0, 0, 0)),
+            ("window", "Glass_Window", new Vector2(-1.1f, 4.5f), new Vector3(0, 10, 0)),
+            ("lantern", "Glass_Lantern", new Vector2(2.4f, 4.5f), new Vector3(0, 0, 0)),
+            ("plank", "Wood_Plank", new Vector2(-0.3f, 4.6f), new Vector3(0, 50, 0)),
+            ("sheet", "Metal_Sheet", new Vector2(0.2f, 4.3f), new Vector3(0, -40, 0)),
+            ("beam", "Wood_Beam", new Vector2(-1.9f, 4.4f), new Vector3(0, 70, 0))
+        };
+
+        // Broken stalls: long timber lying across each other.
+        private static readonly (string id, string debris, Vector2 at, Vector3 euler)[] MarketPile =
+        {
+            ("quoin", "Concrete_Quoin", new Vector2(1.9f, 4.4f), new Vector3(0, 25, 0)),
+            ("crate_a", "Wood_Crate", new Vector2(0.5f, 4.5f), new Vector3(0, 8, 0)),
+            ("crate_b", "Wood_Crate", new Vector2(-1f, 4.6f), new Vector3(0, -18, 0)),
+            ("block", "Concrete_Block", new Vector2(-2.3f, 4.5f), new Vector3(0, 30, 0)),
+            ("beam_a", "Wood_Beam", new Vector2(-0.2f, 4.5f), new Vector3(0, 4, 0)),
+            ("pipe", "Metal_Pipe", new Vector2(1.8f, 4.5f), new Vector3(0, 40, 0)),
+            ("jars", "Glass_Jars", new Vector2(0.5f, 4.5f), new Vector3(0, 0, 0)),
+            ("plank_a", "Wood_Plank", new Vector2(-1f, 4.6f), new Vector3(0, 35, 0)),
+            ("sheet", "Metal_Sheet", new Vector2(-2.2f, 4.5f), new Vector3(0, 20, 0)),
+            ("pieces", "Glass_Pieces", new Vector2(3f, 4.6f), new Vector3(0, 0, 0)),
+            ("plank_b", "Wood_PlankBroken", new Vector2(-0.2f, 4.4f), new Vector3(0, -45, 0)),
+            ("barrel", "Metal_Barrel", new Vector2(3f, 4f), new Vector3(0, 0, 0))
         };
 
         [MenuItem("RE:BUILD/Bakery street/Build")]
@@ -201,13 +253,15 @@ namespace Rebuild.EditorTools
         // Mission
 
         /// <summary>Lets the pile fall with real physics, so nothing floats, and records who lies on whom.</summary>
-        private static StreetMission CreateMission(DebrisLibrary library)
+        private static StreetMission CreateMission(DebrisLibrary library, string file, string missionId, string site, int gold, (string id, string debris, Vector2 at, Vector3 euler)[] pile)
         {
-            var mission = ProjectSetup.LoadOrCreate($"{DataFolder}/Mission_BakeryDoor.asset", ScriptableObject.CreateInstance<StreetMission>);
-            mission.id = "gv_bakery_door";
-            mission.parSeconds = 75f;
+            var mission = ProjectSetup.LoadOrCreate($"{DataFolder}/{file}.asset", ScriptableObject.CreateInstance<StreetMission>);
+            mission.id = missionId;
+            mission.site = site;
+            mission.parts = Parts(library, pile.Select(p => library.Find(p.debris)));
+            mission.parSeconds = 7.5f * pile.Length;
             mission.maxWaste = 4;
-            mission.gold = 400;
+            mission.gold = gold;
             mission.experience = 120;
             mission.library = library;
 
@@ -216,7 +270,7 @@ namespace Rebuild.EditorTools
             var lying = new List<(StreetMission.Piece data, Collider shape)>();
             try
             {
-                foreach ((string id, string debris, Vector2 at, Vector3 euler) in Pile)
+                foreach ((string id, string debris, Vector2 at, Vector3 euler) in pile)
                 {
                     var body = (GameObject)Object.Instantiate(library.Find(debris).prefab);
                     var shape = body.GetComponent<Collider>();
@@ -254,6 +308,25 @@ namespace Rebuild.EditorTools
             return mission;
         }
 
+        /// <summary>
+        /// What the walls, windows and roof cost. Sorting well pays for all of them with a little left over;
+        /// a careless player is short of something.
+        /// </summary>
+        private static StreetMission.Part[] Parts(DebrisLibrary library, IEnumerable<DebrisLibrary.Entry> pile)
+        {
+            int[] units = new int[MaterialKinds.Count];
+            foreach (DebrisLibrary.Entry piece in pile) units[(int)piece.kind] += piece.amount;
+            for (int i = 0; i < units.Length; i++) units[i] /= Recycler.ScrapPerUnit;
+            int wood = units[(int)MaterialKind.Wood], metal = units[(int)MaterialKind.Metal], glass = units[(int)MaterialKind.Glass], concrete = units[(int)MaterialKind.Concrete];
+            if (Mathf.Min(wood, metal, glass, concrete) < 3) throw new BuildFailedException("A pile needs all four materials.");
+            return new[]
+            {
+                new StreetMission.Part { id = "walls", stands = 0.42f, gold = 60, wood = wood / 4, concrete = concrete / 2 },
+                new StreetMission.Part { id = "windows", stands = 0.68f, gold = 60, glass = glass, metal = metal / 3 },
+                new StreetMission.Part { id = "roof", stands = 1f, gold = 80, wood = wood * 5 / 8, metal = metal / 2, concrete = concrete / 3 }
+            };
+        }
+
         /// <summary>Whether the upper shape presses on the lower one: lowered a little, it would sink in and be pushed upwards.</summary>
         private static bool Touches(Collider upper, Collider lower)
         {
@@ -284,8 +357,10 @@ namespace Rebuild.EditorTools
 
             restored.root.SetActive(false);
             Physics.SyncTransforms();
-            StreetMission mission = CreateMission(library);
-
+            var jobs = new List<StreetGame.Job>
+            {
+                new StreetGame.Job { mission = CreateMission(library, "Mission_BakeryDoor", "gv_bakery_door", "bakery", 400, BakeryPile), building = building, root = building.gameObject }
+            };
             float road = Ground(new Vector3(0f, 0f, 6.35f)), corner = Ground(new Vector3(-5.2f, 0f, 6.4f));
             var row = new GameObject("Containers").transform;
             row.SetPositionAndRotation(new Vector3(-0.55f, road, 6.35f), Quaternion.identity);
@@ -293,18 +368,36 @@ namespace Rebuild.EditorTools
             spot.SetPositionAndRotation(new Vector3(-5.2f, corner, 6.4f), Quaternion.Euler(0f, -12f, 0f));
             Debug.Log($"STREET road at {road:F2}, corner at {corner:F2}");
 
+            building.gameObject.SetActive(false);
+            foreach ((string site, int gold, (string, string, Vector2, Vector3)[] pile) in new[] { ("repair_shop", 420, ShopPile), ("corner_house", 440, HousePile), ("market", 460, MarketPile) })
+            {
+                RestorableBuilding other = CreateCityBuilding(site, atmosphere);
+                Physics.SyncTransforms();
+                jobs.Add(new StreetGame.Job { mission = CreateMission(library, "Mission_" + site, "gv_" + site, site, gold, pile), building = other, root = other.gameObject });
+                other.gameObject.SetActive(false);
+            }
+            building.gameObject.SetActive(true);
+
             var game = new GameObject("Game").AddComponent<StreetGame>();
             var fields = new SerializedObject(game);
             fields.FindProperty("art").objectReferenceValue = CreateArt();
-            fields.FindProperty("mission").objectReferenceValue = mission;
+            SerializedProperty list = fields.FindProperty("jobs");
+            list.arraySize = jobs.Count;
+            for (int i = 0; i < jobs.Count; i++)
+            {
+                SerializedProperty job = list.GetArrayElementAtIndex(i);
+                job.FindPropertyRelative("mission").objectReferenceValue = jobs[i].mission;
+                job.FindPropertyRelative("building").objectReferenceValue = jobs[i].building;
+                job.FindPropertyRelative("root").objectReferenceValue = jobs[i].root;
+            }
             fields.FindProperty("streetCamera").objectReferenceValue = camera;
-            fields.FindProperty("building").objectReferenceValue = building;
             fields.FindProperty("containerRow").objectReferenceValue = row;
             fields.FindProperty("boltSpot").objectReferenceValue = spot;
             fields.FindProperty("tools").objectReferenceValue = tools;
             fields.ApplyModifiedPropertiesWithoutUndo();
 
-            building.Show(false);
+            restored.root.SetActive(false);
+            atmosphere.Blend(0f);
             camera.Place(new Vector3(1.25f, 1.6f, 1.9f), 8.9f);
             EditorSceneManager.SaveScene(scene, ScenePath);
             Include(ScenePath);
@@ -315,6 +408,33 @@ namespace Rebuild.EditorTools
         {
             if (EditorBuildSettings.scenes.All(s => s.path != scene))
                 EditorBuildSettings.scenes = EditorBuildSettings.scenes.Append(new EditorBuildSettingsScene(scene, true)).ToArray();
+        }
+
+        /// <summary>A house from the city's own models, in full size on a plain pavement.</summary>
+        private static RestorableBuilding CreateCityBuilding(string site, Atmosphere atmosphere)
+        {
+            const string folder = "Assets/_Project/Art/City";
+            var building = new GameObject(site).AddComponent<RestorableBuilding>();
+            RestorableBuilding.Model Model(string state)
+            {
+                MeshFilter source = Load<GameObject>($"{folder}/City_{state}.fbx").GetComponentsInChildren<MeshFilter>().First(m => m.sharedMesh.name == $"{site}_{state}");
+                var root = new GameObject(state, typeof(MeshFilter), typeof(MeshRenderer));
+                root.transform.SetParent(building.transform, false);
+                root.transform.localPosition = Vector3.up * PavementHeight;
+                root.GetComponent<MeshFilter>().sharedMesh = source.sharedMesh;
+                var body = root.GetComponent<MeshRenderer>();
+                Material still = Load<Material>($"{folder}/City_{state}.mat");
+                body.sharedMaterial = still;
+                return new RestorableBuilding.Model { root = root, body = body, moving = Moving("City_" + state, still, state == "Ruined") };
+            }
+            RestorableBuilding.Model ruined = Model("Ruined"), restored = Model("Restored");
+            restored.root.SetActive(false);
+            var floor = new GameObject("Pavement").AddComponent<BoxCollider>();
+            floor.transform.SetParent(building.transform, false);
+            floor.center = new Vector3(0f, PavementHeight - 0.5f, 3f);
+            floor.size = new Vector3(30f, 1f, 16f);
+            building.Initialise(ruined, restored, null, atmosphere, floor);
+            return building;
         }
 
         private static float Ground(Vector3 at)

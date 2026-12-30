@@ -166,6 +166,106 @@ namespace Rebuild.PlayTests
             yield return Capture("7_whole");
         }
 
+        [UnityTest, Timeout(60000)]
+        public IEnumerator RewardsReachTheCityHeader()
+        {
+            Progress.Current.Player.AddGold(400);
+            Progress.Current.Player.AddExperience(120);
+            int level = Progress.Current.Player.Level;
+            Assert.That(level, Is.GreaterThan(1));
+            Progress.Current.Save();
+            Progress.Forget();
+            yield return Enter();
+            string[] shown = UnityEngine.Object.FindObjectsByType<Text>().Select(t => t.text).ToArray();
+            Assert.That(shown, Does.Contain("400"));
+            Assert.That(shown, Does.Contain(Texts.Get("level", level)));
+        }
+
+        /// <summary>Every line of the settings card is used as a player would, and must change the game and be saved.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator EverySettingWorksAndIsSaved()
+        {
+            // This computer's own settings come back at the end.
+            var mine = (GameSettings.Music, GameSettings.Effects, GameSettings.Haptics, GameSettings.Graphics, GameSettings.FrameRate, GameSettings.CameraSpeed, GameSettings.TextSize, GameSettings.LeftHand, GameSettings.ReducedMotion, Texts.Language);
+            try
+            {
+                (GameSettings.Music, GameSettings.Effects, GameSettings.Haptics, GameSettings.Graphics, GameSettings.FrameRate, GameSettings.CameraSpeed, GameSettings.TextSize, GameSettings.LeftHand, GameSettings.ReducedMotion) = (7, 8, true, 2, 60, 10, 0, false, false);
+                GameSettings.SetLanguage("tr");
+                yield return Enter();
+                Press("Settings");
+                yield return new WaitForSeconds(0.4f);
+                yield return Capture("8_settings");
+
+                AudioSource[] sources = Flow.Sound.GetComponentsInChildren<AudioSource>();
+                float Loudness() => sources.Sum(s => s.volume);
+                float loud = Loudness();
+                Slide("settings.music", 0);
+                Assert.That(GameSettings.Music, Is.Zero);
+                Assert.That(Loudness(), Is.LessThan(loud), "Music must become quieter.");
+                loud = Loudness();
+                Slide("settings.effects", 0);
+                Assert.That(GameSettings.Effects, Is.Zero);
+                Assert.That(Loudness(), Is.LessThan(loud), "Effects must become quieter.");
+                Press("Switch " + Texts.Get("settings.haptics"));
+                Assert.That(GameSettings.Haptics, Is.False);
+
+                Light sun = UnityEngine.Object.FindObjectsByType<Light>().First(l => l.type == LightType.Directional && l.shadows != LightShadows.None);
+                Press("Choice " + Texts.Get("settings.graphics"));
+                Assert.That(GameSettings.Graphics, Is.Zero);
+                Assert.That(sun.shadows, Is.EqualTo(LightShadows.Hard));
+                Assert.That(game.View.allowMSAA, Is.False);
+                Press("Choice " + Texts.Get("settings.frames"));
+                Assert.That(Application.targetFrameRate, Is.EqualTo(30));
+                Slide("settings.camera", 20);
+                Press("Switch " + Texts.Get("settings.calm"));
+                Assert.That(Shader.GetGlobalFloat("_Calm"), Is.EqualTo(1f));
+                float x = Find("Settings").transform.position.x;
+                Press("Switch " + Texts.Get("settings.left"));
+                Assert.That(Find("Settings").transform.position.x, Is.LessThan(x), "The button must move to the left hand.");
+
+                int size = Label("settings.music").fontSize;
+                Press("Choice " + Texts.Get("settings.text"));
+                yield return null;
+                Assert.That(Label("settings.music").fontSize, Is.GreaterThan(size));
+                Press("Choice " + Texts.Get("settings.text"));
+                yield return null;
+                Press("Choice " + Texts.Get("settings.language"));
+                yield return null;
+                Assert.That(Texts.Language, Is.EqualTo("en"));
+                Assert.That(Label("settings.music"), Is.Not.Null, "The card must be in the new language.");
+                Assert.That(Label("city.name"), Is.Not.Null);
+                yield return new WaitForSeconds(0.4f);
+                yield return Capture("9_settings_large_english");
+                Press("Close");
+                Assert.That(PlayerPrefs.GetInt("camera"), Is.EqualTo(20));
+                Assert.That(PlayerPrefs.GetString("language"), Is.EqualTo("en"));
+
+                // Twice the speed: the map moves twice as far as the finger.
+                yield return null;
+                CityPlace bakery = Place("bakery");
+                Vector2 before = game.View.WorldToScreenPoint(bakery.transform.position);
+                for (int i = 0; i <= 10; i++)
+                {
+                    game.Input.Step(true, before + new Vector2(-10f, 3f) * i);
+                    yield return null;
+                }
+                game.Input.Step(false, before);
+                Assert.That(before.x - game.View.WorldToScreenPoint(bakery.transform.position).x, Is.InRange(170f, 230f));
+            }
+            finally
+            {
+                (GameSettings.Music, GameSettings.Effects, GameSettings.Haptics, GameSettings.Graphics, GameSettings.FrameRate, GameSettings.CameraSpeed, GameSettings.TextSize, GameSettings.LeftHand, GameSettings.ReducedMotion) = (mine.Item1, mine.Item2, mine.Item3, mine.Item4, mine.Item5, mine.Item6, mine.Item7, mine.Item8, mine.Item9);
+                GameSettings.SetLanguage(mine.Item10);
+                GameSettings.ApplyPicture();
+                Flow.Sound.ApplySettings();
+            }
+        }
+
+        private static void Slide(string key, int value) =>
+            UnityEngine.Object.FindObjectsByType<Slider>().First(s => s.name == "Slider " + Texts.Get(key)).value = value;
+
+        private static Text Label(string key) => UnityEngine.Object.FindObjectsByType<Text>().FirstOrDefault(t => t.text == Texts.Get(key));
+
         private IEnumerator Enter(bool settled = true)
         {
             yield return SceneManager.LoadSceneAsync("City");

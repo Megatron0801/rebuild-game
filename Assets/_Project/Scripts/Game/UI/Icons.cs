@@ -88,14 +88,18 @@ namespace Rebuild.Game
 
         public static Sprite Check => Draw("check", p => Sign(Mathf.Min(Segment(p, new Vector2(-0.6f, 0f), new Vector2(-0.15f, -0.45f)), Segment(p, new Vector2(-0.15f, -0.45f), new Vector2(0.65f, 0.5f))) - 0.14f));
 
-        /// <summary>The sign of a kind of work: crate, wrecking ball, drop or lightning.</summary>
+        /// <summary>The sign of a kind of work: shovel, wrecking ball, drop or lightning.</summary>
         public static Sprite For(WorkKind work) => Draw("work" + work, p =>
         {
             switch (work)
             {
-                case WorkKind.Clearing: // A crate with crossed boards.
-                    float frame = Mathf.Abs(Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y)) - 0.62f) - 0.1f;
-                    return Sign(Mathf.Min(frame, Mathf.Max(Mathf.Min(Mathf.Abs(p.x - p.y), Mathf.Abs(p.x + p.y)) * 0.7f - 0.08f, Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y)) - 0.62f)));
+                case WorkKind.Clearing: // A shovel, leaning.
+                    var q = new Vector2(p.x - p.y, p.x + p.y) * 0.7071f;
+                    float handle = Segment(q, new Vector2(0f, -0.1f), new Vector2(0f, 0.8f)) - 0.085f;
+                    float grip = Segment(q, new Vector2(-0.24f, 0.82f), new Vector2(0.24f, 0.82f)) - 0.09f;
+                    float along = Mathf.Clamp01((q.y + 0.95f) / 0.5f);
+                    float blade = Mathf.Max(Mathf.Abs(q.x) - 0.4f * Mathf.Sqrt(along), Mathf.Abs(q.y + 0.52f) - 0.43f);
+                    return Sign(Mathf.Min(blade, Mathf.Min(handle, grip)));
                 case WorkKind.Demolition: // A ball on its chain.
                     return Sign(Mathf.Min((p - new Vector2(-0.15f, -0.3f)).magnitude - 0.5f, Segment(p, new Vector2(0f, 0.1f), new Vector2(0.45f, 0.85f)) - 0.08f));
                 case WorkKind.Water:

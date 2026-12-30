@@ -1,5 +1,5 @@
-// Streets of the city. The ruined and the restored mesh share this shader and one mask: around finished
-// places only the restored one is drawn, elsewhere only the ruined one. The far edges fade into the sky.
+// Streets of the city and the land around it. The ruined and the restored mesh share this shader and one mask:
+// around finished places only the restored one is drawn, elsewhere only the ruined one. The land's edge fades out.
 Shader "Rebuild/City Ground"
 {
     Properties
@@ -54,13 +54,15 @@ Shader "Rebuild/City Ground"
             float inside = -100;
             for (int i = 0; i < CITY_PLACES; i++)
                 if (_CityHealed[i].z > 0) inside = max(inside, _CityHealed[i].z - length(p - _CityHealed[i].xy));
-            return inside + 0.5 * (Noise(p * 1.7) - 0.5) + 0.2 * (Noise(p * 7) - 0.5);
+            return inside + 0.9 * (Noise(p * 1.1) - 0.5) + 0.25 * (Noise(p * 4) - 0.5);
         }
 
+        // The two grounds mix grain by grain over a hand's breadth. Both use the same grain, so no hole opens.
         float Mask(float3 positionWS)
         {
             float healing = Healing(positionWS.xz);
-            clip(_After > 0.5 ? healing : -healing - 0.00001);
+            float mixed = healing + 0.45 * (Hash(floor(positionWS.xz * 60)) - 0.5);
+            clip(_After > 0.5 ? mixed : -mixed - 0.00001);
             return healing;
         }
         ENDHLSL
@@ -76,6 +78,7 @@ Shader "Rebuild/City Ground"
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
 
             half4 _StreetSkyTop, _StreetSkyHaze;
+            float _CityGlow;
 
             struct Varyings
             {
@@ -119,13 +122,13 @@ Shader "Rebuild/City Ground"
                 surface.occlusion = 1;
                 surface.alpha = 1;
                 half3 colour = UniversalFragmentPBR(data, surface).rgb;
-                // A thin bright seam where the city is being healed.
-                colour += half3(0.5, 0.42, 0.2) * (_After * saturate(1 - healing * 9) * 0.5);
+                // A thin golden line runs ahead while the city is being healed.
+                colour += half3(1.1, 0.72, 0.2) * (_CityGlow * smoothstep(0.09, 0, abs(healing)));
 
-                // The model is 74 by 60 metres at a quarter of its size; its last metres melt into the backdrop.
+                // The land ends at x -33 to 38 and z -39 to 33; its last metres melt into the haze.
                 float2 p = input.positionWS.xz;
-                float2 beyond = float2(abs(p.x) - 7.9, max(p.y - 6.0, -p.y - 8.0));
-                half away = smoothstep(0, 1.15, length(max(beyond, 0)) + 0.35 * (Noise(p * 1.1) - 0.5) * step(0, max(beyond.x, beyond.y)));
+                float2 beyond = abs(p - float2(2.5, -3)) - float2(32, 32.5);
+                half away = smoothstep(0, 3, max(beyond.x, beyond.y) + 1.2 * (Noise(p * 0.5) - 0.5));
                 half2 uv = data.normalizedScreenSpaceUV;
                 half3 sky = lerp(_StreetSkyHaze.rgb, _StreetSkyTop.rgb, smoothstep(0.55, 1.05, uv.y + 0.05 * sin(uv.x * 4 + 1)));
                 return half4(lerp(colour, sky, away), 1);

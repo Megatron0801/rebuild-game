@@ -7,25 +7,31 @@ using UnityEngine;
 namespace Rebuild.Game
 {
     /// <summary>
-    /// The flow of the first street: clear, recycle, restore. It only decides what comes next;
+    /// The flow of a clearing job: clear, recycle, repair part by part. It only decides what comes next;
     /// dragging, debris, building and camera each live in their own component.
     /// </summary>
     public sealed class StreetGame : MonoBehaviour
     {
         public enum Phase { Clearing, Yard, Busy }
 
-        private const string BakeryId = "bakery";
+        /// <summary>A place that can be worked at in this scene.</summary>
+        [System.Serializable]
+        public struct Job
+        {
+            public StreetMission mission;
+            public RestorableBuilding building;
+            /// <summary>What belongs to this place only, such as its own ground.</summary>
+            public GameObject root;
+        }
+
         private const float RecycleSecondsPerUnit = 0.3f;
         // Framings: the focus point and the width in metres that must fit the screen.
         private static readonly Vector3 WorkFocus = new Vector3(1.25f, 1.6f, 1.9f), RecycleFocus = new Vector3(-1.4f, 1.1f, 6.4f), BoltFocus = new Vector3(-2.7f, 0.9f, 6.4f), WideFocus = new Vector3(-0.1f, 3.7f, 0.5f);
         private const float WorkWidth = 8.9f, RecycleWidth = 8.6f, BoltWidth = 6.4f, WideWidth = 16f;
-        // Affordable even if every piece went into the wrong bin, so nobody can get stuck.
-        private static readonly Cost RepairCost = new Cost(200, wood: 4, metal: 3, glass: 2, concrete: 3);
 
         [SerializeField] private ArtLibrary art = null;
-        [SerializeField] private StreetMission mission = null;
+        [SerializeField] private Job[] jobs = null;
         [SerializeField] private StreetCamera streetCamera = null;
-        [SerializeField] private RestorableBuilding building = null;
         [SerializeField] private Transform containerRow = null;
         [SerializeField] private Transform boltSpot = null;
         [SerializeField] private StreetProps tools = null;
@@ -35,6 +41,9 @@ namespace Rebuild.Game
         private Progress progress;
         private PlayerState player;
         private Recycler recycler;
+        private StreetMission mission;
+        private RestorableBuilding building;
+        private PartRepair repair;
         private MissionSession session;
 
         private Sound sound;
@@ -52,13 +61,21 @@ namespace Rebuild.Game
         public DragController Drag => drag;
         public IReadOnlyList<SortContainer> Containers => containers;
         public Camera View => streetCamera.View;
-        public bool IsRestored => progress.City.IsRestored(BakeryId);
+        public bool IsRestored => progress.City.IsRestored(mission.site);
+        public PartRepair Repair => repair;
 
         private void Awake()
         {
             progress = Progress.Current;
             player = progress.Player;
             recycler = new Recycler(player, RecycleSecondsPerUnit);
+            Job job = System.Array.Find(jobs, j => j.mission.site == Flow.Site);
+            if (job.mission == null) job = jobs[0];
+            mission = job.mission;
+            building = job.building;
+            foreach (Job other in jobs) other.root.SetActive(other.root == job.root);
+            repair = mission.Repair();
+            repair.Load(progress.Repaired(mission.site));
             sound = Flow.Sound;
             sound.ApplySettings();
             GameSettings.ApplyPicture();
@@ -88,11 +105,14 @@ namespace Rebuild.Game
 
         private void Start()
         {
-            building.Show(IsRestored);
+            building.Show(IsRestored ? 1f : Standing);
             streetCamera.Place(IsRestored ? WideFocus : WorkFocus, IsRestored ? WideWidth : WorkWidth);
-            if (IsRestored || HasScrap() || player.CanAfford(RepairCost)) EnterYard();
-            else StartMission();
+            if (progress.Stars(mission.id) > 0) EnterYard();
+            else StartMission(mission);
         }
+
+        /// <summary>How much of the building the finished parts make up.</summary>
+        private float Standing => repair.RepairedCount == 0 ? 0f : mission.parts[repair.RepairedCount - 1].stands;
 
         private T Child<T>(string name) where T : Component
         {
@@ -103,12 +123,12 @@ namespace Rebuild.Game
 
         // Clearing
 
-        private void StartMission()
+        private void StartMission(StreetMission work)
         {
-            MissionDefinition definition = mission.Define();
+            MissionDefinition definition = work.Define();
             session = new MissionSession(definition);
             taught = progress.Stars(mission.id) > 0;
-            field.Spawn(mission, definition, sound, building.Ground);
+            field.Spawn(work, definition, sound, building.Ground);
             field.MarkFree(session);
             drag.Begin(session);
             containerRow.gameObject.SetActive(true);
@@ -157,7 +177,7 @@ namespace Rebuild.Game
         private void CollectRewards()
         {
             if (!session.TryClaimRewards(player)) return;
-            progress.KeepStars(mission.id, session.Stars);
+            progress.KeepStars(session.Definition.Id, session.Stars);
             session = null;
             field.Clear();
             Save();
@@ -193,7 +213,7 @@ namespace Rebuild.Game
             if (IsRestored)
             {
                 streetCamera.FlyTo(WideFocus, WideWidth, 0.7f);
-                hud.SetGoal(Texts.Get("goal.bakery.done"));
+                hud.SetGoal(Texts.Get("goal.site.done", Place));
                 hud.SetAction(Texts.Get("button.city"), true, () => Flow.Go(Flow.City));
             }
             else if (HasScrap())
@@ -202,15 +222,34 @@ namespace Rebuild.Game
                 hud.SetGoal(Texts.Get("goal.recycle"));
                 hud.SetAction(Texts.Get("button.recycle"), true, () => StartCoroutine(Recycle()));
             }
-            else if (player.CanAfford(RepairCost))
+            else if (player.CanAfford(repair.Next.Cost))
             {
                 streetCamera.FlyTo(WorkFocus, WorkWidth, 0.7f);
-                hud.SetGoal(Texts.Get("goal.bakery.repair"));
-                hud.SetAction(Texts.Get("button.repair"), true, () => StartCoroutine(Restore()), RepairCost, player);
+                hud.SetGoal(Texts.Get("goal.site.repair"));
+                hud.SetAction(Texts.Get("button.repair"), true, () => StartCoroutine(Restore()), StillNeeded(), player);
             }
-            else StartMission();
+            else
+            {
+                streetCamera.FlyTo(WideFocus, WideWidth, 0.7f);
+                hud.HideAction();
+                hud.SetGoal(Texts.Get("goal.site.partly", Place));
+                hud.ShowMissing(repair, player, () => StartMission(mission.Supply(repair, player, building.Ground)), hud.Leave);
+            }
         }
 
+        private string Place => Texts.Get("place." + mission.site);
+
+        private Cost StillNeeded()
+        {
+            int gold = 0;
+            var units = new int[MaterialKinds.Count];
+            foreach (RepairPart part in repair.Parts.Where(p => !p.Repaired))
+            {
+                gold += part.Cost.Gold;
+                for (int i = 0; i < units.Length; i++) units[i] += part.Cost[(MaterialKind)i];
+            }
+            return new Cost(gold, units[0], units[1], units[2], units[3]);
+        }
         private bool HasScrap() =>
             Enumerable.Range(0, MaterialKinds.Count).Any(i => player.Scrap[(MaterialKind)i] >= Recycler.ScrapPerUnit);
 
@@ -261,21 +300,34 @@ namespace Rebuild.Game
             Current = Phase.Busy;
             hud.HideAction();
             containerRow.gameObject.SetActive(false);
-            hud.SetGoal(Texts.Get("goal.bakery.busy"));
+            hud.SetGoal(Texts.Get("goal.site.busy", Place));
             yield return streetCamera.FlyTo(WideFocus, WideWidth - 2.2f, 0.7f);
+            // The picture of the ruin, also when a part already stands.
+            building.Show(0f);
             Texture2D before = Photo.Take(View);
-            if (!player.TryPay(RepairCost))
+            building.Show(Standing);
+            streetCamera.FlyTo(WideFocus, WideWidth, 5f);
+            // As far as the material reaches, and no further.
+            while (repair.TryRepairNext(player))
+            {
+                progress.KeepRepaired(mission.site, repair.RepairedCount);
+                if (repair.IsComplete)
+                {
+                    progress.City.Restore(mission.site);
+                    Flow.JustRestored = mission.site;
+                }
+                Save();
+                hud.ShowPlayer(player);
+                yield return building.Restore(Standing, effects, sound);
+                sound.Chime();
+            }
+            if (!repair.IsComplete)
             {
                 Destroy(before);
+                yield return new WaitForSeconds(0.8f);
                 EnterYard();
                 yield break;
             }
-            progress.City.Restore(BakeryId);
-            Flow.JustRestored = BakeryId;
-            Save();
-            hud.ShowPlayer(player);
-            streetCamera.FlyTo(WideFocus, WideWidth, 5f);
-            yield return building.Restore(effects, sound);
             sound.Fanfare();
             bolt.Celebrate();
             effects.Confetti(new Vector3(-1f, 5f, 4.5f), 90);
@@ -283,7 +335,6 @@ namespace Rebuild.Game
             yield return new WaitForSeconds(1.2f);
             hud.ShowBeforeAfter(before, Photo.Take(View), EnterYard);
         }
-
         // Shared
 
         private void OnSettingsChanged()
