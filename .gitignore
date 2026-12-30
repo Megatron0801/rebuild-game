@@ -22,3 +22,5 @@
 *.ulf
 *.alf
 .env
+# Python
+__pycache__/

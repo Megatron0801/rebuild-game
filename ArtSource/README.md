@@ -1,0 +1,10 @@
+# Art source
+
+Models are written as Blender Python (Blender 5.3 as the `bpy` module), so every building is reproducible.
+
+- `blender/kit.py`: modelling, material, lighting and render helpers.
+- `blender/bakery.py`: Green Valley bakery, `ruined` and `restored`.
+- `blender/export_unity.py`: light mesh, baked colour and normal textures, FBX.
+- `blender/check_fbx.py`: renders an exported FBX with only its baked textures.
+
+The sign needs `REBUILD_FONT` to point at M PLUS Rounded 1c (SIL Open Font License).
